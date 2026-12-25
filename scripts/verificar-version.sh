@@ -22,6 +22,9 @@ apk=$(mktemp -d)/app.apk
 curl -sSfL -o "$apk" "https://github.com/tervaskanto90/LifeCounterWatch/releases/download/v$version/TerCounter-$version.apk"
 herramientas="$ANDROID_HOME/build-tools/37.0.0"
 esperada=$(openssl x509 -in firma/certificado.pem -outform DER | sha256sum | cut -d' ' -f1)
-"$herramientas/apksigner" verify --print-certs "$apk" 2> /dev/null | grep -q "$esperada" || { echo "La firma no es la de siempre"; exit 1; }
-"$herramientas/aapt2" dump badging "$apk" 2> /dev/null | grep -q "name='io.github.tervaskanto90.lifecounter' versionCode='$codigo' versionName='$version'" || { echo "El APK no es $version ($codigo)"; exit 1; }
+# Se guarda la salida entera antes de buscar: con "| grep -q" el programa a veces se corta y da falsa alarma.
+firma=$("$herramientas/apksigner" verify --print-certs "$apk" 2> /dev/null)
+datos=$("$herramientas/aapt2" dump badging "$apk" 2> /dev/null)
+[[ "$firma" == *"$esperada"* ]] || { echo "La firma no es la de siempre"; exit 1; }
+[[ "$datos" == *"name='io.github.tervaskanto90.lifecounter' versionCode='$codigo' versionName='$version'"* ]] || { echo "El APK no es $version ($codigo)"; exit 1; }
 echo "v$version publicada, con la firma y el identificador de siempre"
