@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "vidas"
-include(":app")
+include(":app", ":reglas")
