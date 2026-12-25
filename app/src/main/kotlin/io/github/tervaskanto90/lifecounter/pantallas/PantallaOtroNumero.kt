@@ -1,7 +1,7 @@
 package io.github.tervaskanto90.lifecounter.pantallas
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -11,10 +11,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.wear.compose.material3.Text
 import io.github.tervaskanto90.lifecounter.R
@@ -32,26 +30,26 @@ internal fun PantallaOtroNumero(vibracion: Vibracion, alEmpezar: (Int) -> Unit) 
         numero = nuevo
     }
     PantallaRedonda(Modifier.background(Color.Black).corona(cambiar)) { lado ->
-        ZonasMasMenos(cambiar)
+        ZonasMasMenos(ColorPrincipal, cambiar)
         Signos(lado, ColorPrincipal)
-        Numero(numero, lado * 0.46f, Modifier.align(Alignment.Center))
+        Numero(numero, lado * 0.58f, Modifier.align(Alignment.Center).offset(y = lado * -0.03f))
         Text(
             text = stringResource(R.string.vida_inicial),
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = lado * 0.14f),
-            color = Color.White,
-            fontSize = (lado * 0.08f).comoLetra(),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = lado * 0.09f),
+            color = ColorPrincipal,
+            fontSize = (lado * 0.09f).comoLetra(),
+            fontWeight = FontWeight.SemiBold,
         )
         Text(
             text = stringResource(R.string.empezar),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = lado * 0.08f)
-                .clip(CircleShape)
+                .boton(CircleShape) { alEmpezar(numero) }
                 .background(ColorPrincipal)
-                .clickable(role = Role.Button) { alEmpezar(numero) }
-                .padding(horizontal = lado * 0.07f, vertical = lado * 0.045f),
+                .padding(horizontal = lado * 0.09f, vertical = lado * 0.05f),
             color = Color.Black,
-            fontSize = (lado * 0.09f).comoLetra(),
+            fontSize = (lado * 0.1f).comoLetra(),
             fontWeight = FontWeight.Bold,
         )
     }

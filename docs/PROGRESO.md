@@ -47,6 +47,15 @@
 - Los límites se probaron con movimientos simulados. Falta ajustarlos con el uso real, sobre todo al barajar.
 - Descubierto: animar el pase entre páginas que no son vecinas se corta, porque cada página toma el foco de la corona al cruzarla.
 
+## Estética y animaciones (0.5.0)
+
+- Aro en el borde: la vida que queda respecto del inicio, o cuánto falta para perder por veneno o comandante. Con dos jugadores, medio aro para cada uno.
+- Letra Barlow Condensed (licencia libre OFL, copia en `app/src/main/assets/licencias`): los números entran un 40 % más altos.
+- El número salta al cambiar, el lado tocado destella, lo acumulado cae hacia el número y las pantallas cambian con una transición corta. Al perder, el borde late en rojo tres veces.
+- En bajo consumo no hay aro ni animaciones: solo los números.
+- Ícono nuevo: el aro de dos colores con una T.
+- Descubierto: los estilos de texto de Wear traen su propia letra, y `defaultFontFamily` no los cambia. Hay que copiar cada estilo.
+
 ## Cómo se publica una versión
 
 1. Subir `vidas.versionName` y `vidas.versionCode` en `gradle.properties`.

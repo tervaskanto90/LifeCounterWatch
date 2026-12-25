@@ -1,5 +1,15 @@
 package io.github.tervaskanto90.lifecounter.pantallas
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,21 +22,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.pager.VerticalPager
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.AnimatedPage
@@ -77,6 +90,7 @@ internal fun PantallaPartida(
     val unoSolo = partida.configuracion.jugadores == 1
 
     PantallaRedonda(modifier.background(Color.Black)) { lado ->
+        Aro(partida, control.contador, control.jugador)
         // La corona cambia números, no páginas: la recibe el contenido de la página a la vista.
         VerticalPager(state = paginas, rotaryScrollableBehavior = null) { pagina ->
             AnimatedPage(pageIndex = pagina, pagerState = paginas) {
@@ -89,7 +103,7 @@ internal fun PantallaPartida(
                 }
             }
         }
-        VerticalPageIndicator(paginas, Modifier.align(Alignment.CenterEnd))
+        VerticalPageIndicator(paginas, Modifier.align(Alignment.CenterEnd), backgroundColor = Color.Transparent)
         if (unoSolo) {
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = lado * 0.05f)) {
                 BotonDeshacer(partida.puedeDeshacer, control::deshacer)
@@ -111,28 +125,40 @@ private fun UnJugador(
 ) {
     val esVida = contador == Contador.Vida
     Box(Modifier.fillMaxSize()) {
-        ZonasMasMenos(alCambiar)
-        Signos(lado, colorDe(contador), margen = lado * 0.075f)
+        ZonasMasMenos(colorDe(contador), alCambiar)
+        Signos(lado, colorDe(contador))
         Numero(
             numero = partida.valor(YO, contador),
-            alto = lado * if (esVida) 0.46f else 0.42f,
-            modifier = Modifier.align(Alignment.Center),
-            color = colorDelNumero(partida, YO, contador, Color.White),
+            alto = lado * if (esVida) 0.66f else 0.54f,
+            modifier = Modifier.align(Alignment.Center).offset(y = lado * if (esVida) 0f else -0.04f),
+            color = if (partida.avisa(YO, contador)) ColorAviso else Color.White,
         )
-        val arriba = Modifier.align(Alignment.TopCenter)
-        when {
-            control.acumulado != 0 && control.contador == contador ->
-                Acumulado(control.acumulado, lado * 0.15f, colorDe(contador), arriba.padding(top = lado * 0.09f))
-            esVida -> Aviso(partida, listOf(YO), lado, arriba.padding(top = lado * 0.14f))
-            else -> Rotulo(nombreDe(contador, partida.configuracion), colorDe(contador), lado, arriba.padding(top = lado * 0.14f))
+        Box(
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = lado * 0.06f).height(lado * 0.2f),
+            contentAlignment = Alignment.Center,
+        ) {
+            Cartel(
+                cartel = when {
+                    control.acumulado != 0 && control.contador == contador -> QueDice.Acumulado
+                    esVida && partida.avisos(YO).isNotEmpty() -> QueDice.Aviso
+                    esVida -> QueDice.Nada
+                    else -> QueDice.Nombre
+                },
+                acumulado = control.acumulado,
+                color = colorDe(contador),
+                lado = lado,
+                aviso = { Aviso(partida, listOf(YO), lado) },
+                nombre = { Rotulo(nombreDe(contador, partida.configuracion), colorDe(contador), lado) },
+            )
         }
         if (!esVida) {
             // El daño de comandante baja la vida: conviene verla mientras se carga.
             Text(
                 text = stringResource(R.string.nombre_y_valor, stringResource(R.string.vida), partida.vida(YO).comoTexto()),
-                modifier = Modifier.align(Alignment.Center).offset(y = lado * 0.2f),
+                modifier = Modifier.align(Alignment.Center).offset(y = lado * 0.215f),
                 color = if (partida.vida(YO) > 0) Color.LightGray else ColorAviso,
-                fontSize = (lado * 0.07f).comoLetra(),
+                fontSize = (lado * 0.08f).comoLetra(),
+                fontWeight = FontWeight.SemiBold,
                 style = cifras(),
             )
         }
@@ -174,6 +200,7 @@ private fun Mitad(
     alElegir: () -> Unit,
     alCambiar: (Int) -> Unit,
 ) {
+    val fuerza by animateFloatAsState(if (elegida) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 500f))
     val descripcion = stringResource(if (jugador == YO) R.string.elegir_mi_lado else R.string.elegir_rival)
     Box(
         modifier = Modifier
@@ -190,20 +217,22 @@ private fun Mitad(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (elegida) ZonasMasMenos(alCambiar)
-        // Un poco hacia afuera, para dejar lugar a la línea del medio.
-        Box(
-            modifier = Modifier.fillMaxSize().offset(y = lado * if (jugador == YO) -0.02f else 0.02f),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (elegida) Signos(lado, colorDe(jugador), margen = lado * 0.14f)
-            Numero(
-                numero = partida.valor(jugador, contador),
-                alto = lado * 0.3f,
-                modifier = Modifier.alpha(if (elegida) 1f else 0.55f),
-                color = colorDelNumero(partida, jugador, contador, colorDe(jugador)),
-            )
+        if (elegida) {
+            ZonasMasMenos(colorDe(jugador), alCambiar)
+            Signos(lado, colorDe(jugador), margen = lado * 0.175f)
         }
+        Numero(
+            numero = partida.valor(jugador, contador),
+            alto = lado * 0.42f,
+            // El que no está elegido queda más chico y apagado.
+            modifier = Modifier.graphicsLayer {
+                val escala = 0.8f + 0.2f * fuerza
+                scaleX = escala
+                scaleY = escala
+                alpha = (0.55f + 0.45f * fuerza).coerceIn(0f, 1f)
+            },
+            color = if (partida.avisa(jugador, contador)) ColorAviso else colorDe(jugador),
+        )
     }
 }
 
@@ -217,14 +246,53 @@ private fun BoxScope.LineaDelMedio(partida: Partida, control: ControlDePartida, 
     ) {
         BotonDeshacer(partida.puedeDeshacer, control::deshacer)
         val contador = control.contador
-        when {
-            control.acumulado != 0 -> Acumulado(control.acumulado, lado * 0.13f, colorDe(control.jugador))
-            contador != Contador.Vida -> Rotulo(nombreDe(contador, partida.configuracion), colorDe(contador), lado)
-            listOf(YO, RIVAL).any { partida.avisos(it).isNotEmpty() } ->
-                Aviso(partida, listOf(control.jugador, YO + RIVAL - control.jugador), lado)
-            else -> Box(Modifier.size(width = lado * 0.4f, height = 1.dp).background(Color.DarkGray))
-        }
+        Cartel(
+            cartel = when {
+                control.acumulado != 0 -> QueDice.Acumulado
+                contador != Contador.Vida -> QueDice.Nombre
+                listOf(YO, RIVAL).any { partida.avisos(it).isNotEmpty() } -> QueDice.Aviso
+                else -> QueDice.Nada
+            },
+            acumulado = control.acumulado,
+            color = colorDe(control.jugador),
+            lado = lado,
+            aviso = { Aviso(partida, listOf(control.jugador, YO + RIVAL - control.jugador), lado) },
+            nombre = { Rotulo(nombreDe(contador, partida.configuracion), colorDe(contador), lado) },
+        )
         BotonMenu(alVerMenu)
+    }
+}
+
+private enum class QueDice { Nada, Acumulado, Aviso, Nombre }
+
+/** Lo que se está cargando aparece creciendo y, al confirmarse, cae hacia el número. */
+@Composable
+private fun Cartel(
+    cartel: QueDice,
+    acumulado: Int,
+    color: Color,
+    lado: Dp,
+    aviso: @Composable () -> Unit,
+    nombre: @Composable () -> Unit,
+) {
+    AnimatedContent(
+        targetState = cartel,
+        transitionSpec = {
+            val entra = fadeIn(tween(140)) + scaleIn(tween(140), initialScale = 0.6f)
+            val sale = fadeOut(tween(200)) + slideOutVertically(tween(200)) { it / 2 }
+            entra togetherWith sale using SizeTransform(clip = false)
+        },
+        contentAlignment = Alignment.Center,
+    ) { queDice ->
+        // Al irse, el acumulado ya vale cero: se sigue mostrando el último.
+        val ultimo = remember { mutableIntStateOf(acumulado) }
+        SideEffect { if (acumulado != 0) ultimo.intValue = acumulado }
+        when (queDice) {
+            QueDice.Nada -> Unit
+            QueDice.Acumulado -> Acumulado(if (acumulado != 0) acumulado else ultimo.intValue, lado * 0.17f, color)
+            QueDice.Aviso -> aviso()
+            QueDice.Nombre -> nombre()
+        }
     }
 }
 
@@ -248,11 +316,12 @@ private fun Aviso(partida: Partida, jugadores: List<Int>, lado: Dp, modifier: Mo
 
 @Composable
 private fun Rotulo(texto: String, color: Color, lado: Dp, modifier: Modifier = Modifier) {
-    Text(text = texto, modifier = modifier, color = color, fontSize = (lado * 0.07f).comoLetra(), maxLines = 1)
-}
-
-/** En la página de la vida, el rojo avisa que perdió por cualquier motivo. */
-private fun colorDelNumero(partida: Partida, jugador: Int, contador: Contador, normal: Color): Color {
-    val avisos = partida.avisos(jugador)
-    return if (contador in avisos || (contador == Contador.Vida && avisos.isNotEmpty())) ColorAviso else normal
+    Text(
+        text = texto,
+        modifier = modifier,
+        color = color,
+        fontSize = (lado * 0.09f).comoLetra(),
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+    )
 }

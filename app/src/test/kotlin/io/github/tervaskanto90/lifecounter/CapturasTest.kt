@@ -64,7 +64,7 @@ class CapturasTest(private val reloj: Reloj) {
     fun partidaConLetraGruesa(): Unit = capturar("letra-gruesa-partida", Partida(Configuracion(228)), letraGruesa = true) {
         compose.mainClock.autoAdvance = false
         compose.runOnUiThread { control.cambiar(-100) }
-        compose.mainClock.advanceTimeBy(100)
+        compose.mainClock.advanceTimeBy(500)
     }
 
     @Test
@@ -82,20 +82,28 @@ class CapturasTest(private val reloj: Reloj) {
     fun restando(): Unit = capturar("4-restando", Partida(Configuracion.para(40, jugadores = 1)).cambiar(0, Vida, 2)) {
         compose.mainClock.autoAdvance = false
         compose.runOnUiThread { control.cambiar(-7) }
-        compose.mainClock.advanceTimeBy(100)
+        compose.mainClock.advanceTimeBy(500)
     }
 
     @Test
     fun tresCifras(): Unit = capturar("5-tres-cifras", Partida(Configuracion.para(40, jugadores = 1)).cambiar(0, Vida, 60)) {
         compose.mainClock.autoAdvance = false
         compose.runOnUiThread { control.cambiar(128) }
-        compose.mainClock.advanceTimeBy(100)
+        compose.mainClock.advanceTimeBy(500)
     }
 
     @Test
     fun negativa(): Unit = capturar("6-negativa", Partida(Configuracion.para(40, jugadores = 1)).cambiar(0, Vida, -52))
 
     private val deADos = Partida(Configuracion.para(40, jugadores = 2)).cambiar(0, Vida, -12).cambiar(1, Vida, 64)
+
+    /** A mitad de la animación de un toque. */
+    @Test
+    fun destello(): Unit = capturar("4-destello", mesa) {
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Sumar uno").performClick()
+        compose.mainClock.advanceTimeBy(100)
+    }
 
     @Test
     fun dosJugadores(): Unit = capturar("3-dos-jugadores", deADos)
@@ -107,7 +115,7 @@ class CapturasTest(private val reloj: Reloj) {
             control.elegir(jugador = 1)
             control.cambiar(-15)
         }
-        compose.mainClock.advanceTimeBy(100)
+        compose.mainClock.advanceTimeBy(500)
     }
 
     @Test
@@ -124,7 +132,7 @@ class CapturasTest(private val reloj: Reloj) {
         compose.onRoot().performTouchInput { if (contador == Veneno) swipeDown() else swipeUp() }
         compose.mainClock.advanceTimeBy(1000)
         if (puntos != 0) compose.runOnUiThread { control.cambiar(puntos) }
-        compose.mainClock.advanceTimeBy(100)
+        compose.mainClock.advanceTimeBy(700)
     }
 
     @Test

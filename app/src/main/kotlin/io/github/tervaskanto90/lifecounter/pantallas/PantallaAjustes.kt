@@ -56,7 +56,7 @@ internal fun PantallaAjustes(ajustes: Ajustes, giroscopio: Giroscopio, vibracion
                     text = stringResource(R.string.gesto_experimental),
                     modifier = Modifier.fillMaxWidth(),
                     color = ColorPrincipal,
-                    fontSize = 14.sp,
+                    fontSize = 17.sp,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -93,7 +93,7 @@ internal fun PantallaAjustes(ajustes: Ajustes, giroscopio: Giroscopio, vibracion
                         text = stringResource(if (detectado) R.string.giro_detectado else R.string.proba_el_giro),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                         color = if (detectado) ColorPrincipal else Color.LightGray,
-                        fontSize = 14.sp,
+                        fontSize = 17.sp,
                         fontWeight = if (detectado) FontWeight.Bold else FontWeight.Normal,
                         textAlign = TextAlign.Center,
                     )

@@ -51,7 +51,7 @@ internal fun PantallaMenu(partida: Partida, alPedirPartidaNueva: () -> Unit, alV
                     text = stringResource(if (historial.isEmpty()) R.string.sin_cambios else R.string.cambios),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     color = ColorPrincipal,
-                    fontSize = 16.sp,
+                    fontSize = 18.sp,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -67,7 +67,7 @@ private fun BotonDeMenu(texto: String, alTocar: () -> Unit, modifier: Modifier =
         modifier = modifier.fillMaxWidth(),
         colors = ButtonDefaults.buttonColors(containerColor = FondoBoton, contentColor = Color.White),
     ) {
-        Text(texto, Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Text(texto, Modifier.fillMaxWidth(), fontSize = 20.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -79,15 +79,15 @@ private fun RenglonDelHistorial(renglon: Renglon, configuracion: Configuracion) 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column {
-            Text(conSigno(renglon.cantidad), color = colorDe(renglon.jugador), fontSize = 22.sp, style = cifras())
+            Text(conSigno(renglon.cantidad), color = colorDe(renglon.jugador), fontSize = 26.sp, style = cifras())
             if (renglon.contador != Contador.Vida) {
-                Text(nombreDe(renglon.contador, configuracion), color = colorDe(renglon.contador), fontSize = 13.sp)
+                Text(nombreDe(renglon.contador, configuracion), color = colorDe(renglon.contador), fontSize = 16.sp)
             }
         }
         Text(
             text = renglon.valor.comoTexto(),
             color = Color.White,
-            fontSize = 22.sp,
+            fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
             style = cifras(),
         )

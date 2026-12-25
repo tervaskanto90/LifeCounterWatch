@@ -1,6 +1,19 @@
 package io.github.tervaskanto90.lifecounter.pantallas
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.LocalAmbientModeManager
+import androidx.wear.compose.foundation.hierarchicalFocusGroup
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureAction
@@ -21,9 +35,20 @@ import io.github.tervaskanto90.lifecounter.Giroscopio
 import io.github.tervaskanto90.lifecounter.Vibracion
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
 import io.github.tervaskanto90.lifecounter.reglas.Contador
-import io.github.tervaskanto90.lifecounter.reglas.Partida
 
+/** Principal es la partida si hay una, y si no el inicio. */
 private enum class Lugar { Principal, OtroNumero, Permiso, Ajustes, Menu, Confirmar }
+
+private enum class Pantalla { BajoConsumo, Inicio, OtroNumero, Permiso, Partida, Menu, Confirmar, Ajustes }
+
+private fun pantallaPara(lugar: Lugar, hayPartida: Boolean): Pantalla = when (lugar) {
+    Lugar.Ajustes -> Pantalla.Ajustes
+    Lugar.Menu if hayPartida -> Pantalla.Menu
+    Lugar.Confirmar if hayPartida -> Pantalla.Confirmar
+    Lugar.OtroNumero if !hayPartida -> Pantalla.OtroNumero
+    Lugar.Permiso if !hayPartida -> Pantalla.Permiso
+    else -> if (hayPartida) Pantalla.Partida else Pantalla.Inicio
+}
 
 @Composable
 fun AppVidas(
@@ -35,6 +60,7 @@ fun AppVidas(
     seActualizaSola: Boolean,
 ) {
     var lugar by rememberSaveable { mutableStateOf(Lugar.Principal) }
+    val hayPartida = control.partida != null
     val enBajoConsumo = LocalAmbientModeManager.current?.currentAmbientMode is AmbientMode.Ambient
 
     LaunchedEffect(enBajoConsumo) {
@@ -46,23 +72,29 @@ fun AppVidas(
         }
     }
 
-    MaterialTheme(colorScheme = Colores) {
+    // Durante la partida, "volver" (deslizar o girar la muñeca) nunca cierra la app: desde un menú
+    // vuelve a la vida y desde la vida no hace nada. Para salir está la corona.
+    BackHandler(enabled = hayPartida || lugar != Lugar.Principal) {
+        val vaAlMenu = hayPartida && (lugar == Lugar.Confirmar || lugar == Lugar.Ajustes)
+        lugar = if (vaAlMenu) Lugar.Menu else Lugar.Principal
+    }
+
+    MaterialTheme(colorScheme = Colores, typography = Letras) {
         AppScaffold(timeText = {}) {
-            val partida = control.partida
-            when {
-                enBajoConsumo -> PantallaBajoConsumo(partida)
-                partida == null -> {
-                    val empezar = { vida: Int ->
-                        control.empezar(Configuracion.para(vida, ajustes.jugadores))
-                        lugar = Lugar.Principal
-                    }
-                    val volver = { lugar = Lugar.Principal }
-                    BackHandler(enabled = lugar != Lugar.Principal, onBack = volver)
-                    when (lugar) {
-                        Lugar.OtroNumero -> PantallaOtroNumero(vibracion, empezar)
-                        Lugar.Permiso -> PantallaPermiso(volver)
-                        Lugar.Ajustes -> PantallaAjustes(ajustes, giroscopio, vibracion)
-                        else -> PantallaInicio(
+            val actual = if (enBajoConsumo) Pantalla.BajoConsumo else pantallaPara(lugar, hayPartida)
+            AnimatedContent(targetState = actual, transitionSpec = { cambioDePantalla() }) { pantalla ->
+                val empezar = { vida: Int ->
+                    control.empezar(Configuracion.para(vida, ajustes.jugadores))
+                    lugar = Lugar.Principal
+                }
+                // Mientras dura el cambio hay dos pantallas: la corona es de la que entra.
+                Box(Modifier.fillMaxSize().hierarchicalFocusGroup(active = pantalla == actual)) {
+                    when (pantalla) {
+                        Pantalla.BajoConsumo -> PantallaBajoConsumo(control.partida)
+                        Pantalla.OtroNumero -> PantallaOtroNumero(vibracion, empezar)
+                        Pantalla.Permiso -> PantallaPermiso { lugar = Lugar.Principal }
+                        Pantalla.Ajustes -> PantallaAjustes(ajustes, giroscopio, vibracion)
+                        Pantalla.Inicio -> PantallaInicio(
                             ajustes = ajustes,
                             version = version,
                             seActualizaSola = seActualizaSola,
@@ -71,56 +103,49 @@ fun AppVidas(
                             alPedirOtroNumero = { lugar = Lugar.OtroNumero },
                             alVerAjustes = { lugar = Lugar.Ajustes },
                         )
+                        Pantalla.Partida -> control.partida?.let { partida ->
+                            PantallaPartida(
+                                partida = partida,
+                                control = control,
+                                ajustes = ajustes,
+                                giroscopio = giroscopio,
+                                vibracion = vibracion,
+                                alVerMenu = {
+                                    control.confirmar()
+                                    lugar = Lugar.Menu
+                                },
+                                modifier = Modifier.sinGiroDeMuneca(),
+                            )
+                        }
+                        Pantalla.Menu -> control.partida?.let { partida ->
+                            PantallaMenu(
+                                partida = partida,
+                                alPedirPartidaNueva = { lugar = Lugar.Confirmar },
+                                alVerAjustes = { lugar = Lugar.Ajustes },
+                            )
+                        }
+                        Pantalla.Confirmar -> PantallaConfirmar(
+                            alConfirmar = {
+                                control.terminar()
+                                lugar = Lugar.Principal
+                            },
+                            alCancelar = { lugar = Lugar.Principal },
+                        )
                     }
                 }
-                else -> ConPartida(partida, control, ajustes, giroscopio, vibracion, lugar) { lugar = it }
             }
         }
     }
 }
 
-@Composable
-private fun ConPartida(
-    partida: Partida,
-    control: ControlDePartida,
-    ajustes: Ajustes,
-    giroscopio: Giroscopio,
-    vibracion: Vibracion,
-    lugar: Lugar,
-    irA: (Lugar) -> Unit,
-) {
-    // Durante la partida, "volver" (deslizar o girar la muñeca) nunca cierra la app: desde un menú
-    // vuelve a la vida y desde la vida no hace nada. Para salir está la corona.
-    BackHandler { irA(if (lugar == Lugar.Confirmar || lugar == Lugar.Ajustes) Lugar.Menu else Lugar.Principal) }
-
-    when (lugar) {
-        Lugar.Menu -> PantallaMenu(
-            partida = partida,
-            alPedirPartidaNueva = { irA(Lugar.Confirmar) },
-            alVerAjustes = { irA(Lugar.Ajustes) },
-        )
-        Lugar.Ajustes -> PantallaAjustes(ajustes, giroscopio, vibracion)
-        Lugar.Confirmar -> PantallaConfirmar(
-            alConfirmar = {
-                control.terminar()
-                irA(Lugar.Principal)
-            },
-            alCancelar = { irA(Lugar.Principal) },
-        )
-        else -> PantallaPartida(
-            partida = partida,
-            control = control,
-            ajustes = ajustes,
-            giroscopio = giroscopio,
-            vibracion = vibracion,
-            alVerMenu = {
-                control.confirmar()
-                irA(Lugar.Menu)
-            },
-            modifier = Modifier.sinGiroDeMuneca(),
-        )
+/** La pantalla nueva aparece creciendo. En bajo consumo no se anima nada. */
+private fun AnimatedContentTransitionScope<Pantalla>.cambioDePantalla(): ContentTransform =
+    if (Pantalla.BajoConsumo in listOf(initialState, targetState)) {
+        EnterTransition.None togetherWith ExitTransition.None
+    } else {
+        (fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.88f)) togetherWith
+            (fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 1.06f))
     }
-}
 
 /**
  * El giro de muñeca del sistema es "volver", y al barajar sale sin querer. La documentación indica

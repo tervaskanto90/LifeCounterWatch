@@ -9,10 +9,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.LocalTextStyle
+import androidx.wear.compose.material3.Typography
 import io.github.tervaskanto90.lifecounter.ControlDePartida
 import io.github.tervaskanto90.lifecounter.R
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
@@ -50,6 +55,40 @@ internal fun nombreDe(contador: Contador, configuracion: Configuracion): String 
             stringResource(R.string.comandante_numero, contador.rival + 1)
         }
 }
+
+/** Angosta, para que los números entren bien grandes. Barlow Condensed, de licencia libre. */
+private val Letra = FontFamily(
+    Font(R.font.barlow_condensed_light, FontWeight.Light),
+    Font(R.font.barlow_condensed_medium, FontWeight.Medium),
+    Font(R.font.barlow_condensed_semibold, FontWeight.SemiBold),
+    Font(R.font.barlow_condensed_bold, FontWeight.Bold),
+)
+
+// Los estilos de Wear ya traen su propia letra, así que hay que cambiarla en cada uno.
+internal val Letras = Typography().run {
+    copy(
+        displayLarge = displayLarge.conNuestraLetra(),
+        displayMedium = displayMedium.conNuestraLetra(),
+        displaySmall = displaySmall.conNuestraLetra(),
+        titleLarge = titleLarge.conNuestraLetra(),
+        titleMedium = titleMedium.conNuestraLetra(),
+        titleSmall = titleSmall.conNuestraLetra(),
+        labelLarge = labelLarge.conNuestraLetra(),
+        labelMedium = labelMedium.conNuestraLetra(),
+        labelSmall = labelSmall.conNuestraLetra(),
+        bodyLarge = bodyLarge.conNuestraLetra(),
+        bodyMedium = bodyMedium.conNuestraLetra(),
+        bodySmall = bodySmall.conNuestraLetra(),
+        bodyExtraSmall = bodyExtraSmall.conNuestraLetra(),
+        numeralExtraLarge = numeralExtraLarge.conNuestraLetra(),
+        numeralLarge = numeralLarge.conNuestraLetra(),
+        numeralMedium = numeralMedium.conNuestraLetra(),
+        numeralSmall = numeralSmall.conNuestraLetra(),
+        numeralExtraSmall = numeralExtraSmall.conNuestraLetra(),
+    )
+}
+
+private fun TextStyle.conNuestraLetra() = copy(fontFamily = Letra, letterSpacing = 0.01.em)
 
 internal val Colores = ColorScheme(
     primary = ColorPrincipal,

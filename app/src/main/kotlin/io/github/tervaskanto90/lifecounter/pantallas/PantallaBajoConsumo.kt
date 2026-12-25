@@ -33,8 +33,8 @@ internal fun PantallaBajoConsumo(partida: Partida?) {
     PantallaRedonda(Modifier.background(Color.Black)) { lado ->
         val lugares = when (partida?.configuracion?.jugadores) {
             null -> emptyList()
-            1 -> listOf(Triple(YO, lado * 0.46f, 0.dp))
-            else -> listOf(Triple(RIVAL, lado * 0.3f, lado * -0.23f), Triple(YO, lado * 0.3f, lado * 0.23f))
+            1 -> listOf(Triple(YO, lado * 0.66f, 0.dp))
+            else -> listOf(Triple(RIVAL, lado * 0.42f, lado * -0.23f), Triple(YO, lado * 0.42f, lado * 0.23f))
         }
         for ((jugador, alto, altura) in lugares) {
             Numero(
