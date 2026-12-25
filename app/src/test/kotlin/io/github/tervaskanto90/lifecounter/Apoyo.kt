@@ -19,3 +19,14 @@ class AmbienteDePrueba(inicial: AmbientMode = AmbientMode.Interactive) : Ambient
     override var currentAmbientMode: AmbientMode by mutableStateOf(inicial)
     override suspend fun withAmbientTick(block: () -> Unit) = awaitCancellation()
 }
+
+class VibracionDePrueba : Vibracion {
+    var tics = 0
+    var avisos = 0
+    override fun tic() {
+        tics++
+    }
+    override fun aviso() {
+        avisos++
+    }
+}

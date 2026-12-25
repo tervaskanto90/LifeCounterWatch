@@ -8,6 +8,7 @@ import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 /** Dónde queda guardada la partida en curso. */
 interface Almacen {
@@ -21,17 +22,17 @@ interface Almacen {
 class AlmacenEnArchivo(archivo: File) : Almacen {
     private val archivo = AtomicFile(archivo)
 
-    // De a una escritura por vez y en orden. No depende de la pantalla: termina aunque se cierre.
-    private val escritura = CoroutineScope(Dispatchers.IO.limitedParallelism(1))
-
-    override fun leer(): Partida? = try {
-        TextoDePartida.leer(archivo.readFully().decodeToString())
-    } catch (_: IOException) {
-        null
+    /** Espera a que termine lo que se esté guardando: leer en el medio perdería el último cambio. */
+    override fun leer(): Partida? = runBlocking(turno) {
+        try {
+            TextoDePartida.leer(archivo.readFully().decodeToString())
+        } catch (_: IOException) {
+            null
+        }
     }
 
     override fun guardar(partida: Partida?) {
-        escritura.launch { escribir(partida) }
+        CoroutineScope(turno).launch { escribir(partida) }
     }
 
     private fun escribir(partida: Partida?) {
@@ -50,5 +51,10 @@ class AlmacenEnArchivo(archivo: File) : Almacen {
         } catch (_: IOException) {
             archivo.failWrite(salida)
         }
+    }
+
+    private companion object {
+        /** De a uno por vez y en orden, para toda la app. Termina aunque se cierre la pantalla. */
+        val turno = Dispatchers.IO.limitedParallelism(1)
     }
 }

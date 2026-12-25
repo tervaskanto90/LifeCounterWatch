@@ -8,21 +8,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.LocalTextStyle
-import androidx.wear.compose.material3.Text
+import io.github.tervaskanto90.lifecounter.ControlDePartida
 import kotlin.math.abs
 
-/** Un color por jugador. */
-internal val ColorJugador1 = Color(0xFF4DD0E1)
+private val Cian = Color(0xFF4DD0E1)
+private val Naranja = Color(0xFFFFB74D)
+
+internal val ColorPrincipal = Cian
+internal val ColorAviso = Color(0xFFFF5252)
 internal val FondoBoton = Color(0xFF143A40)
 internal val GrisBajoConsumo = Color(0xFFB0B0B0)
 
+/** Un color por jugador. */
+internal fun colorDe(jugador: Int): Color = if (jugador == ControlDePartida.YO) Cian else Naranja
+
 internal val Colores = ColorScheme(
-    primary = ColorJugador1,
+    primary = ColorPrincipal,
     onPrimary = Color.Black,
     surfaceContainer = Color(0xFF2A2A2A),
     onSurface = Color.White,
@@ -43,30 +48,7 @@ internal fun Dp.comoLetra(): TextUnit = with(LocalDensity.current) { toSp() }
 @Composable
 internal fun cifras(): TextStyle = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
 
-/** El número principal: más chico si tiene tres cifras, para que no llegue al borde. */
-@Composable
-internal fun NumeroGrande(
-    numero: Int,
-    lado: Dp,
-    modifier: Modifier = Modifier,
-    color: Color = Color.White,
-    grosor: FontWeight = FontWeight.Bold,
-) {
-    val texto = numeroConSigno(numero, mostrarMas = false)
-    Text(
-        text = texto,
-        modifier = modifier,
-        color = color,
-        fontSize = (lado * if (texto.length <= 2) 0.46f else 0.34f).comoLetra(),
-        fontWeight = grosor,
-        maxLines = 1,
-        style = cifras(),
-    )
-}
-
 /** Usa el signo menos de verdad, que se lee mejor que el guion. */
-internal fun numeroConSigno(numero: Int, mostrarMas: Boolean = true): String = when {
-    numero < 0 -> "−${abs(numero)}"
-    mostrarMas -> "+$numero"
-    else -> numero.toString()
-}
+internal fun conSigno(numero: Int): String = if (numero < 0) numero.comoTexto() else "+$numero"
+
+internal fun Int.comoTexto(): String = if (this < 0) "−${abs(this)}" else toString()

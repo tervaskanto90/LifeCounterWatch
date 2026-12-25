@@ -106,4 +106,4 @@ class ResultadoDeInstalacion : BroadcastReceiver() {
     }
 }
 
-private const val ETIQUETA = "Vidas"
+private const val ETIQUETA = "TerCounter"

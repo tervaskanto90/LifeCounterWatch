@@ -87,11 +87,11 @@ jobs:
           CLAVE_FIRMA: ${{ secrets.CLAVE_FIRMA }}
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0" > /dev/null
-          firma/firmar.sh salida/sin-firmar.apk "Vidas-$VERSION.apk"
+          firma/firmar.sh salida/sin-firmar.apk "TerCounter-$VERSION.apk"
       - if: steps.revisar.outputs.publicar == 'si'
         name: Publicar el Release
         run: |
-          gh release create "v$VERSION" "Vidas-$VERSION.apk" salida/*.png \
+          gh release create "v$VERSION" "TerCounter-$VERSION.apk" salida/*.png \
             --target "$GITHUB_SHA" \
-            --title "Vidas $VERSION" \
+            --title "TerCounter $VERSION" \
             --notes-file "docs/releases/$VERSION.md"

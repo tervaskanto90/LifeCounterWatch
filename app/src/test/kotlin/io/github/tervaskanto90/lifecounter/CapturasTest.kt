@@ -17,6 +17,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.github.tervaskanto90.lifecounter.pantallas.AppVidas
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
+import io.github.tervaskanto90.lifecounter.reglas.Contador.Vida
 import io.github.tervaskanto90.lifecounter.reglas.Partida
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -71,31 +72,53 @@ class CapturasTest(private val reloj: Reloj) {
     fun partida(): Unit = capturar("3-partida", Partida(Configuracion(40)))
 
     @Test
-    fun restando(): Unit = capturar("4-restando", Partida(Configuracion(40)).cambiarVida(0, 2)) {
+    fun restando(): Unit = capturar("4-restando", Partida(Configuracion(40)).cambiar(0, Vida, 2)) {
         compose.mainClock.autoAdvance = false
         compose.runOnUiThread { control.cambiar(-7) }
         compose.mainClock.advanceTimeBy(100)
     }
 
     @Test
-    fun tresCifras(): Unit = capturar("5-tres-cifras", Partida(Configuracion(40)).cambiarVida(0, 60)) {
+    fun tresCifras(): Unit = capturar("5-tres-cifras", Partida(Configuracion(40)).cambiar(0, Vida, 60)) {
         compose.mainClock.autoAdvance = false
         compose.runOnUiThread { control.cambiar(128) }
         compose.mainClock.advanceTimeBy(100)
     }
 
     @Test
-    fun negativa(): Unit = capturar("6-negativa", Partida(Configuracion(40)).cambiarVida(0, -52))
+    fun negativa(): Unit = capturar("6-negativa", Partida(Configuracion(40)).cambiar(0, Vida, -52))
+
+    private val deADos = Partida(Configuracion.para(40, jugadores = 2)).cambiar(0, Vida, -12).cambiar(1, Vida, 64)
+
+    @Test
+    fun dosJugadores(): Unit = capturar("3-dos-jugadores", deADos)
+
+    @Test
+    fun dosJugadoresElRival(): Unit = capturar("4-dos-jugadores-rival", deADos) {
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread {
+            control.elegir(jugador = 1)
+            control.cambiar(-15)
+        }
+        compose.mainClock.advanceTimeBy(100)
+    }
+
+    @Test
+    fun dosJugadoresBajoConsumo(): Unit =
+        capturar("9-bajo-consumo-dos-jugadores", deADos, AmbientMode.Ambient(true, false))
+
+    @Test
+    fun sinVida(): Unit = capturar("6-sin-vida", deADos.cambiar(0, Vida, -28))
 
     @Test
     fun historial(): Unit = capturar(
         "7-historial",
-        Partida(Configuracion(40)).cambiarVida(0, -3).cambiarVida(0, 5).cambiarVida(0, -12),
-    ) { compose.onNodeWithContentDescription("Historial y partida nueva").performClick() }
+        Partida(Configuracion(40)).cambiar(0, Vida, -3).cambiar(0, Vida, 5).cambiar(0, Vida, -12),
+    ) { compose.onNodeWithContentDescription("Menú de la partida").performClick() }
 
     @Test
     fun confirmar(): Unit = capturar("8-confirmar", Partida(Configuracion(40))) {
-        compose.onNodeWithContentDescription("Historial y partida nueva").performClick()
+        compose.onNodeWithContentDescription("Menú de la partida").performClick()
         compose.onNodeWithText("Partida nueva").performClick()
     }
 
@@ -132,7 +155,7 @@ class CapturasTest(private val reloj: Reloj) {
             val alcance = rememberCoroutineScope()
             control = remember { ControlDePartida(AlmacenEnMemoria(partida), alcance) }
             CompositionLocalProvider(LocalAmbientModeManager provides remember { AmbienteDePrueba(modo) }) {
-                AppVidas(control, vibracion = {}, version = Actualizador(compose.activity).versionInstalada, seActualizaSola = seActualizaSola)
+                AppVidas(control, Ajustes(compose.activity), VibracionDePrueba(), version = Actualizador(compose.activity).versionInstalada, seActualizaSola = seActualizaSola)
             }
         }
         compose.waitForIdle()

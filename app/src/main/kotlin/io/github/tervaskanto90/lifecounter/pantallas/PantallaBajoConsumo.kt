@@ -15,10 +15,13 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.AmbientTickEffect
 import androidx.wear.compose.foundation.LocalAmbientModeManager
+import io.github.tervaskanto90.lifecounter.ControlDePartida.Companion.RIVAL
+import io.github.tervaskanto90.lifecounter.ControlDePartida.Companion.YO
+import io.github.tervaskanto90.lifecounter.reglas.Partida
 
-/** Con la muñeca baja: fondo negro y solo el número, en gris y con letra fina. */
+/** Con la muñeca baja: fondo negro y solo las vidas, en gris y con letra fina. */
 @Composable
-internal fun PantallaBajoConsumo(vida: Int?) {
+internal fun PantallaBajoConsumo(partida: Partida?) {
     val ambiente = LocalAmbientModeManager.current
     var minuto by remember { mutableIntStateOf(0) }
     ambiente?.AmbientTickEffect { minuto++ }
@@ -28,11 +31,16 @@ internal fun PantallaBajoConsumo(vida: Int?) {
     val (x, y) = if (seCorre) CORRIMIENTOS[minuto % CORRIMIENTOS.size] else CORRIMIENTOS[0]
 
     PantallaRedonda(Modifier.background(Color.Black)) { lado ->
-        if (vida != null) {
-            NumeroGrande(
-                numero = vida,
-                lado = lado,
-                modifier = Modifier.align(Alignment.Center).offset(x.dp, y.dp),
+        val lugares = when (partida?.configuracion?.jugadores) {
+            null -> emptyList()
+            1 -> listOf(Triple(YO, lado * 0.46f, 0.dp))
+            else -> listOf(Triple(RIVAL, lado * 0.3f, lado * -0.23f), Triple(YO, lado * 0.3f, lado * 0.23f))
+        }
+        for ((jugador, alto, altura) in lugares) {
+            Numero(
+                numero = partida!!.vida(jugador),
+                alto = alto,
+                modifier = Modifier.align(Alignment.Center).offset(x.dp, altura + y.dp),
                 color = GrisBajoConsumo,
                 grosor = FontWeight.Light,
             )

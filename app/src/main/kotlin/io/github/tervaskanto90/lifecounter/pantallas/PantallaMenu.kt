@@ -24,11 +24,11 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import io.github.tervaskanto90.lifecounter.R
-import io.github.tervaskanto90.lifecounter.reglas.Cambio
+import io.github.tervaskanto90.lifecounter.reglas.Renglon
 
 /** Los últimos cambios, del más nuevo al más viejo, y la salida para empezar otra partida. */
 @Composable
-internal fun PantallaHistorial(historial: List<Cambio>, alPedirPartidaNueva: () -> Unit) {
+internal fun PantallaMenu(historial: List<Renglon>, alPedirPartidaNueva: () -> Unit) {
     val lista = rememberTransformingLazyColumnState()
     ScreenScaffold(scrollState = lista, modifier = Modifier.background(Color.Black)) { margen ->
         TransformingLazyColumn(state = lista, contentPadding = margen) {
@@ -47,26 +47,26 @@ internal fun PantallaHistorial(historial: List<Cambio>, alPedirPartidaNueva: () 
                 Text(
                     text = stringResource(if (historial.isEmpty()) R.string.sin_cambios else R.string.cambios),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    color = ColorJugador1,
+                    color = ColorPrincipal,
                     fontSize = 16.sp,
                     textAlign = TextAlign.Center,
                 )
             }
-            items(historial.takeLast(CAMBIOS_VISIBLES).asReversed()) { cambio -> Renglon(cambio) }
+            items(historial.takeLast(CAMBIOS_VISIBLES).asReversed()) { renglon -> RenglonDelHistorial(renglon) }
         }
     }
 }
 
 @Composable
-private fun Renglon(cambio: Cambio) {
+private fun RenglonDelHistorial(renglon: Renglon) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(numeroConSigno(cambio.cantidad), color = ColorJugador1, fontSize = 22.sp, style = cifras())
+        Text(conSigno(renglon.cantidad), color = colorDe(renglon.jugador), fontSize = 22.sp, style = cifras())
         Text(
-            text = numeroConSigno(cambio.vida, mostrarMas = false),
+            text = renglon.valor.comoTexto(),
             color = Color.White,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,

@@ -1,6 +1,6 @@
-# Vidas
+# TerCounter
 
-Contador de vidas para jugar a las cartas desde un reloj con Wear OS. Nombre provisorio.
+Contador de vidas para jugar a las cartas desde un reloj con Wear OS.
 
 - [Cómo instalarla desde el teléfono](docs/INSTALAR.md)
 - [Progreso](docs/PROGRESO.md)

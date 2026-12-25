@@ -16,6 +16,7 @@ import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.LocalAmbientModeManager
 import io.github.tervaskanto90.lifecounter.pantallas.AppVidas
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
+import io.github.tervaskanto90.lifecounter.reglas.Contador
 import io.github.tervaskanto90.lifecounter.reglas.Partida
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,7 +36,8 @@ class AppVidasTest {
 
     private val almacen = AlmacenEnMemoria()
     private val ambiente = AmbienteDePrueba()
-    private var tics = 0
+    private val vibracion = VibracionDePrueba()
+    private val ajustes by lazy { Ajustes(compose.activity) }
     private var seActualizaSola = true
     private lateinit var control: ControlDePartida
 
@@ -45,7 +47,7 @@ class AppVidasTest {
             val alcance = rememberCoroutineScope()
             control = remember { ControlDePartida(almacen, alcance) }
             CompositionLocalProvider(LocalAmbientModeManager provides ambiente) {
-                AppVidas(control, { tics++ }, version = "0.1.0", seActualizaSola = seActualizaSola)
+                AppVidas(control, ajustes, vibracion, version = "0.1.0", seActualizaSola = seActualizaSola)
             }
         }
     }
@@ -75,7 +77,7 @@ class AppVidasTest {
         abrir()
         compose.onNodeWithText("Otro número").performClick()
         girar(48f * 5)
-        tocar("Bajar uno")
+        tocar("Restar uno")
         seVe("34")
         compose.onNodeWithText("Empezar").performClick()
         assertEquals(34, almacen.guardada?.vida(0))
@@ -85,13 +87,13 @@ class AppVidasTest {
     fun `tocar y girar cambian la vida, con un tic por vez, y se confirma solo`() {
         abrir(Partida(Configuracion(40)))
         compose.mainClock.autoAdvance = false
-        tocar("Restar una vida")
+        tocar("Restar uno")
         compose.mainClock.advanceTimeByFrame()
         girar(-48f * 6)
         compose.mainClock.advanceTimeByFrame()
         seVe("33")
         seVe("−7")
-        assertEquals(2, tics)
+        assertEquals(2, vibracion.tics)
 
         compose.mainClock.advanceTimeBy(2000)
         compose.onNodeWithText("−7").assertDoesNotExist()
@@ -102,11 +104,11 @@ class AppVidasTest {
     @Test
     fun `la corona sigue andando despues de volver del historial`() {
         abrir(Partida(Configuracion(40)))
-        tocar("Historial y partida nueva")
+        tocar("Menú de la partida")
         seVe("Todavía no hay cambios")
         volver()
         girar(48f)
-        assertEquals(41, control.vida)
+        assertEquals(41, control.partida?.vida(0))
     }
 
     @Test
@@ -124,8 +126,8 @@ class AppVidasTest {
     fun `deshacer sin nada para deshacer no toca la vida`() {
         abrir(Partida(Configuracion(40)))
         tocar("Deshacer")
-        assertEquals(40, control.vida)
-        assertEquals(0, tics)
+        assertEquals(40, control.partida?.vida(0))
+        assertEquals(0, vibracion.tics)
     }
 
     @Test
@@ -145,8 +147,8 @@ class AppVidasTest {
 
     @Test
     fun `partida nueva pide confirmacion`() {
-        abrir(Partida(Configuracion(40)).cambiarVida(0, -7))
-        tocar("Historial y partida nueva")
+        abrir(Partida(Configuracion(40)).cambiar(0, Contador.Vida, -7))
+        tocar("Menú de la partida")
         compose.onNodeWithText("Partida nueva").performClick()
         seVe("Se borra la partida actual")
         assertEquals(33, almacen.guardada?.vida(0))
@@ -154,7 +156,7 @@ class AppVidasTest {
         volver()
         assertEquals(33, almacen.guardada?.vida(0))
 
-        tocar("Historial y partida nueva")
+        tocar("Menú de la partida")
         compose.onNodeWithText("Partida nueva").performClick()
         compose.onNodeWithContentDescription("Confirm").performClick()
         assertNull(almacen.guardada)
@@ -165,7 +167,7 @@ class AppVidasTest {
     fun `al bajar la muneca confirma y muestra solo la vida, tambien desde un menu`() {
         abrir(Partida(Configuracion(40)))
         compose.mainClock.autoAdvance = false
-        tocar("Restar una vida")
+        tocar("Restar uno")
         compose.mainClock.advanceTimeByFrame()
         ambiente.currentAmbientMode = AmbientMode.Ambient(true, false)
         compose.mainClock.advanceTimeBy(100)
@@ -175,10 +177,40 @@ class AppVidasTest {
 
         compose.mainClock.autoAdvance = true
         ambiente.currentAmbientMode = AmbientMode.Interactive
-        tocar("Historial y partida nueva")
+        tocar("Menú de la partida")
         ambiente.currentAmbientMode = AmbientMode.Ambient(true, false)
         seVe("39")
         ambiente.currentAmbientMode = AmbientMode.Interactive
         compose.onNodeWithContentDescription("Deshacer").assertIsDisplayed()
+    }
+
+    @Test
+    fun `con dos jugadores, tocar el otro lado solo lo elige`() {
+        abrir()
+        compose.onNodeWithText("2 jugadores").performClick()
+        compose.onNodeWithText("Clásica").performClick()
+        assertEquals(2, almacen.guardada?.configuracion?.jugadores)
+
+        tocar("Elegir el lado del rival")
+        assertEquals(listOf(20, 20), listOf(0, 1).map { control.partida!!.vida(it) })
+        girar(-48f * 3)
+        tocar("Restar uno")
+        tocar("Elegir mi lado")
+        tocar("Sumar uno")
+        assertEquals(listOf(21, 16), listOf(0, 1).map { control.partida!!.vida(it) })
+    }
+
+    @Test
+    fun `recuerda cuantos juegan`() {
+        abrir()
+        compose.onNodeWithText("2 jugadores").performClick()
+        assertEquals(2, Ajustes(compose.activity).jugadores)
+    }
+
+    @Test
+    fun `al llegar a cero vibra distinto`() {
+        abrir(Partida(Configuracion(1)))
+        tocar("Restar uno")
+        assertEquals(0 to 1, vibracion.tics to vibracion.avisos)
     }
 }

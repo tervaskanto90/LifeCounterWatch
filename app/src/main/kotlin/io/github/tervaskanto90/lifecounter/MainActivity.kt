@@ -24,6 +24,7 @@ class ModeloDePartida(aplicacion: Application) : AndroidViewModel(aplicacion) {
         almacen = AlmacenEnArchivo(File(aplicacion.filesDir, "partida.txt")),
         alcance = viewModelScope,
     )
+    val ajustes = Ajustes(aplicacion)
 }
 
 class MainActivity : ComponentActivity() {
@@ -50,6 +51,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalAmbientModeManager provides rememberAmbientModeManager()) {
                 AppVidas(
                     control = control,
+                    ajustes = modelo.ajustes,
                     vibracion = vibracion,
                     version = actualizador.versionInstalada,
                     seActualizaSola = seActualizaSola,

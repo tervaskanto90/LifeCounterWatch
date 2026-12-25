@@ -19,22 +19,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.wear.compose.material3.Text
 import io.github.tervaskanto90.lifecounter.R
 import io.github.tervaskanto90.lifecounter.Vibracion
+import io.github.tervaskanto90.lifecounter.corona
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
 
 /** Elegir una vida inicial cualquiera, con los mismos gestos que en la partida. */
 @Composable
 internal fun PantallaOtroNumero(vibracion: Vibracion, alEmpezar: (Int) -> Unit) {
     var numero by rememberSaveable { mutableIntStateOf(30) }
-    MasMenos(
-        numero = numero,
-        textoRestar = stringResource(R.string.bajar),
-        textoSumar = stringResource(R.string.subir),
-        alCambiar = { puntos ->
-            val nuevo = (numero + puntos).coerceIn(Configuracion.VIDA_INICIAL_POSIBLE)
-            if (nuevo != numero) vibracion.tic()
-            numero = nuevo
-        },
-    ) { lado ->
+    val cambiar = { puntos: Int ->
+        val nuevo = (numero + puntos).coerceIn(Configuracion.VIDA_INICIAL_POSIBLE)
+        if (nuevo != numero) vibracion.tic()
+        numero = nuevo
+    }
+    PantallaRedonda(Modifier.background(Color.Black).corona(cambiar)) { lado ->
+        ZonasMasMenos(cambiar)
+        Signos(lado, ColorPrincipal)
+        Numero(numero, lado * 0.46f, Modifier.align(Alignment.Center))
         Text(
             text = stringResource(R.string.vida_inicial),
             modifier = Modifier.align(Alignment.TopCenter).padding(top = lado * 0.14f),
@@ -47,7 +47,7 @@ internal fun PantallaOtroNumero(vibracion: Vibracion, alEmpezar: (Int) -> Unit) 
                 .align(Alignment.BottomCenter)
                 .padding(bottom = lado * 0.08f)
                 .clip(CircleShape)
-                .background(ColorJugador1)
+                .background(ColorPrincipal)
                 .clickable(role = Role.Button) { alEmpezar(numero) }
                 .padding(horizontal = lado * 0.07f, vertical = lado * 0.045f),
             color = Color.Black,

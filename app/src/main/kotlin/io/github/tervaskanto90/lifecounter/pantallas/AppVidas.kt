@@ -15,15 +15,19 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureAction
 import androidx.wear.compose.material3.onehandedgesture.oneHandedGesture
 import androidx.wear.compose.material3.onehandedgesture.rememberOneHandedGestureConfiguration
+import io.github.tervaskanto90.lifecounter.Ajustes
 import io.github.tervaskanto90.lifecounter.ControlDePartida
 import io.github.tervaskanto90.lifecounter.Vibracion
+import io.github.tervaskanto90.lifecounter.reglas.Configuracion
+import io.github.tervaskanto90.lifecounter.reglas.Contador
 import io.github.tervaskanto90.lifecounter.reglas.Partida
 
-private enum class Lugar { Principal, OtroNumero, Permiso, Historial, Confirmar }
+private enum class Lugar { Principal, OtroNumero, Permiso, Menu, Confirmar }
 
 @Composable
 fun AppVidas(
     control: ControlDePartida,
+    ajustes: Ajustes,
     vibracion: Vibracion,
     version: String,
     seActualizaSola: Boolean,
@@ -35,6 +39,7 @@ fun AppVidas(
         if (enBajoConsumo) {
             control.confirmar()
             // Al levantar la muñeca tiene que estar la vida, no un menú a medio usar.
+            control.elegir(contador = Contador.Vida)
             if (control.partida != null) lugar = Lugar.Principal
         }
     }
@@ -43,10 +48,10 @@ fun AppVidas(
         AppScaffold(timeText = {}) {
             val partida = control.partida
             when {
-                enBajoConsumo -> PantallaBajoConsumo(partida?.let { control.vida })
+                enBajoConsumo -> PantallaBajoConsumo(partida)
                 partida == null -> {
                     val empezar = { vida: Int ->
-                        control.empezar(vida)
+                        control.empezar(Configuracion.para(vida, ajustes.jugadores))
                         lugar = Lugar.Principal
                     }
                     val volver = { lugar = Lugar.Principal }
@@ -55,6 +60,7 @@ fun AppVidas(
                         Lugar.OtroNumero -> PantallaOtroNumero(vibracion, empezar)
                         Lugar.Permiso -> PantallaPermiso(volver)
                         else -> PantallaInicio(
+                            ajustes = ajustes,
                             version = version,
                             seActualizaSola = seActualizaSola,
                             alVerPermiso = { lugar = Lugar.Permiso },
@@ -79,10 +85,10 @@ private fun ConPartida(
 ) {
     // Durante la partida, "volver" (deslizar o girar la muñeca) nunca cierra la app: desde un menú
     // vuelve a la vida y desde la vida no hace nada. Para salir está la corona.
-    BackHandler { irA(if (lugar == Lugar.Confirmar) Lugar.Historial else Lugar.Principal) }
+    BackHandler { irA(if (lugar == Lugar.Confirmar) Lugar.Menu else Lugar.Principal) }
 
     when (lugar) {
-        Lugar.Historial -> PantallaHistorial(partida.historial) { irA(Lugar.Confirmar) }
+        Lugar.Menu -> PantallaMenu(partida.historial) { irA(Lugar.Confirmar) }
         Lugar.Confirmar -> PantallaConfirmar(
             alConfirmar = {
                 control.terminar()
@@ -91,14 +97,12 @@ private fun ConPartida(
             alCancelar = { irA(Lugar.Principal) },
         )
         else -> PantallaPartida(
-            vida = control.vida,
-            acumulado = control.acumulado,
-            puedeDeshacer = control.puedeDeshacer,
-            alCambiar = { if (control.cambiar(it)) vibracion.tic() },
-            alDeshacer = control::deshacer,
-            alVerHistorial = {
+            partida = partida,
+            control = control,
+            vibracion = vibracion,
+            alVerMenu = {
                 control.confirmar()
-                irA(Lugar.Historial)
+                irA(Lugar.Menu)
             },
             modifier = Modifier.sinGiroDeMuneca(),
         )

@@ -15,12 +15,20 @@
 - Con la muñeca baja queda solo el número, en gris sobre negro. Deslizar o girar la muñeca no cierra la app durante la partida.
 - Se actualiza sola desde los Releases de GitHub (`Actualizador.kt`, `BuscarActualizacion.kt`).
 - La 0.1.1 es igual a la 0.1.0: sirvió para comprobar que se instala sola.
-- 0.1.2: "Commander" entra con letra gruesa, y **Actualizar sola** explica dónde se da el permiso.
 
 **Pendiente: solo se puede comprobar en la muñeca**
 
 - Sensibilidad de la corona (`PIXELES_POR_PUNTO` en `Corona.kt`) y fuerza del tic.
 - Que no vuelva a la carátula y que el giro de muñeca no la cierre.
+
+## Etapa 2: dos jugadores (0.2.0)
+
+- En el inicio se elige **1 jugador** o **2 jugadores**, y queda recordado.
+- El rival va arriba y yo abajo, cada uno con su color. Tocar el lado apagado solo lo elige; la corona y los toques cambian el lado elegido.
+- Vibración distinta y número en rojo al llegar a cero.
+- El inicio entra con letra gruesa, y **Actualizar sola** explica dónde se da el permiso.
+- Las partidas guardadas con versiones anteriores siguen después de actualizar.
+- Arreglado: si se cerraba y reabría la app justo mientras guardaba, se podía perder el último cambio.
 
 ## Cómo se publica una versión
 
@@ -30,6 +38,8 @@
 
 ## Decisiones
 
+- **Nombre:** TerCounter, desde la 0.2.0. Antes, "Vidas".
+- **Etapas sin espera:** desde el 25/12/2026 las etapas se publican una detrás de otra, sin esperar la prueba en el reloj.
 - **Identificador fijo:** `io.github.tervaskanto90.lifecounter`. No depende del nombre.
 - **Firma:** la clave privada es solo de pruebas y vive en el secreto `CLAVE_FIRMA`. En el repo está solo el certificado (`firma/certificado.pem`), que es público. Si la clave se pierde, hay que desinstalar para cambiarla: GitHub no deja volver a leer un secreto.
 - **Capturas:** Roborazzi con Robolectric, como en los ejemplos oficiales de Google para Wear OS.

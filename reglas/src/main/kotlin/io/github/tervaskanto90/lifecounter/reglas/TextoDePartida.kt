@@ -5,14 +5,17 @@ package io.github.tervaskanto90.lifecounter.reglas
  * y de leer desde otra plataforma. El primer renglón es la versión del formato.
  */
 object TextoDePartida {
-    private const val VERSION = "vidas 1"
+    /** Sin rivales en el renglón de inicio y con la vida como único contador. */
+    private const val VERSION_1 = "vidas 1"
+    private const val VERSION_2 = "vidas 2"
 
     fun escribir(partida: Partida): String = buildString {
-        appendLine(VERSION)
-        appendLine("inicio ${partida.configuracion.vidaInicial} ${partida.configuracion.jugadores}")
+        val configuracion = partida.configuracion
+        appendLine(VERSION_2)
+        appendLine("inicio ${configuracion.vidaInicial} ${configuracion.jugadores} ${configuracion.rivales}")
         for (evento in partida.eventos) {
             when (evento) {
-                is Evento.CambioDeVida -> appendLine("vida ${evento.jugador} ${evento.cantidad}")
+                is Evento.Cambio -> appendLine("${nombre(evento.contador)} ${evento.jugador} ${evento.cantidad}")
                 Evento.Deshacer -> appendLine("deshacer")
             }
         }
@@ -21,11 +24,15 @@ object TextoDePartida {
     /** Devuelve null si el texto no es una partida válida. */
     fun leer(texto: String): Partida? = try {
         val renglones = texto.lines().filter { it.isNotBlank() }
-        require(renglones[0] == VERSION)
         val inicio = renglones[1].split(' ')
-        require(inicio.size == 3 && inicio[0] == "inicio")
+        require(inicio[0] == "inicio")
+        val numeros = inicio.drop(1).map { it.toInt() }
         Partida(
-            configuracion = Configuracion(vidaInicial = inicio[1].toInt(), jugadores = inicio[2].toInt()),
+            configuracion = when (renglones[0]) {
+                VERSION_1 -> Configuracion.para(numeros[0], numeros[1])
+                VERSION_2 -> Configuracion(numeros[0], numeros[1], numeros[2])
+                else -> throw IllegalArgumentException("Versión desconocida: ${renglones[0]}")
+            },
             eventos = renglones.drop(2).map(::leerEvento),
         )
     } catch (_: IllegalArgumentException) {
@@ -35,11 +42,23 @@ object TextoDePartida {
     }
 
     private fun leerEvento(renglon: String): Evento {
-        val partes = renglon.split(' ')
-        return when {
-            partes == listOf("deshacer") -> Evento.Deshacer
-            partes.size == 3 && partes[0] == "vida" -> Evento.CambioDeVida(partes[1].toInt(), partes[2].toInt())
-            else -> throw IllegalArgumentException("Renglón desconocido: $renglon")
+        if (renglon == "deshacer") return Evento.Deshacer
+        val (contador, jugador, cantidad) = renglon.split(' ').also { require(it.size == 3) }
+        return Evento.Cambio(jugador.toInt(), leerContador(contador), cantidad.toInt())
+    }
+
+    private fun nombre(contador: Contador): String = when (contador) {
+        Contador.Vida -> "vida"
+        Contador.Veneno -> "veneno"
+        is Contador.Comandante -> "comandante${contador.rival}"
+    }
+
+    private fun leerContador(nombre: String): Contador = when (nombre) {
+        "vida" -> Contador.Vida
+        "veneno" -> Contador.Veneno
+        else -> {
+            require(nombre.startsWith("comandante")) { "Contador desconocido: $nombre" }
+            Contador.Comandante(nombre.removePrefix("comandante").toInt())
         }
     }
 }

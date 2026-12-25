@@ -23,10 +23,10 @@ Los nombres en español del reloj pueden variar un poco.
 
 ## Instalar
 
-1. En el teléfono, abrí la página de **Releases** del repo y bajá `Vidas-….apk`. No lo abras: es para el reloj.
+1. En el teléfono, abrí la página de **Releases** del repo y bajá `TerCounter-….apk`. No lo abras: es para el reloj.
 2. En el reloj, prendé **Depuración inalámbrica** y dejá esa pantalla abierta.
 3. En la app, poné la IP y el puerto de **esa** pantalla y tocá **CONNECT**. No uses el puerto 5555 ni el de vincular.
-4. Tocá **Install APK file** y elegí `Vidas-….apk`.
+4. Tocá **Install APK file** y elegí `TerCounter-….apk`.
 5. Al terminar, apagá **Depuración inalámbrica**: gasta batería.
 
 No desinstales la versión anterior: la nueva va encima y así no se pierde la partida.
@@ -43,7 +43,7 @@ Hace falta un permiso que el Pixel Watch 3 no muestra en sus ajustes. Se da desd
    ```
 
    Si no la toma, probá con `adb shell ` adelante. Si sale bien, lo normal es que no muestre ningún mensaje.
-3. Abrí **Vidas** en el reloj, sin una partida en curso. Si arriba dice el número de versión en lugar de **Actualizar sola**, quedó activado.
+3. Abrí **TerCounter** en el reloj, sin una partida en curso. Si arriba dice el número de versión en lugar de **Actualizar sola**, quedó activado.
 
 Desde ahí busca versiones nuevas una vez por día mientras el reloj carga, y también cuando salís de la app sin una partida en curso. Necesita que el reloj tenga internet en ese momento, por Wi-Fi o a través del teléfono. Nunca se instala mientras la tenés abierta.
 

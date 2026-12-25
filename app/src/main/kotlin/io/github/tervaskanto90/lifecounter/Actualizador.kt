@@ -44,7 +44,7 @@ class Actualizador(
         var mandado = false
         try {
             instalador.openSession(id).use { sesion ->
-                sesion.openWrite("vidas.apk", 0, -1).use { destino ->
+                sesion.openWrite("tercounter.apk", 0, -1).use { destino ->
                     abrir(version.apk).use { it.copyTo(destino) }
                     sesion.fsync(destino)
                 }
@@ -102,7 +102,7 @@ class Actualizador(
             val conexion = URL(direccion).openConnection() as HttpURLConnection
             conexion.connectTimeout = 15_000
             conexion.readTimeout = 30_000
-            conexion.setRequestProperty("User-Agent", "Vidas")
+            conexion.setRequestProperty("User-Agent", "TerCounter")
             if (conexion.responseCode != HttpURLConnection.HTTP_OK) {
                 conexion.disconnect()
                 throw IOException("Respuesta ${conexion.responseCode}")

@@ -30,7 +30,7 @@ class ActualizadorTest {
 
     private fun respuesta(version: String) = """{"tag_name":"v$version","assets":[
         {"name":"1-inicio-41mm.png","browser_download_url":"https://ejemplo/captura"},
-        {"name":"Vidas-$version.apk","browser_download_url":"https://ejemplo/apk"}]}"""
+        {"name":"TerCounter-$version.apk","browser_download_url":"https://ejemplo/apk"}]}"""
 
     private fun actualizador(publicada: String, permiso: Boolean = true): Actualizador {
         shadowOf(app.packageManager).setCanRequestPackageInstalls(permiso)
