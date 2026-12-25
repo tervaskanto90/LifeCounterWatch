@@ -16,26 +16,35 @@ Los nombres en español del reloj pueden variar un poco.
 
 **En el teléfono**
 
-7. Instalá **Wear Installer 2** (de freepoc) desde Play Store y abrila.
-8. Escribí la **dirección IP** que muestra el reloj en Depuración inalámbrica (los números antes de los dos puntos) y tocá **Done**.
-9. Menú de la app → **Pair with watch** → **Enable**.
-10. En el reloj, dentro de Depuración inalámbrica, tocá **Vincular dispositivo nuevo** (Pair new device). Aparecen un código de 6 números y un puerto de 5.
-11. En el teléfono escribí el código, un espacio y el puerto. Por ejemplo: `123456 37123`. Tocá **Done**. Tiene que decir **Pairing successful**.
+7. Abrí **GeminiMan WearOS Manager** (de Play Store).
+8. Tocá **REQUEST WATCH NETWORK ADDRESS** para que traiga la dirección del reloj. Si no la trae, escribí la que muestra el reloj en Depuración inalámbrica.
+9. En el reloj, dentro de Depuración inalámbrica, tocá **Vincular dispositivo nuevo** (Pair new device). Aparecen un código de 6 números y un puerto.
+10. Copiá ese código y ese puerto en la app del teléfono para vincular.
 
-## Cada versión
+## Instalar
 
 1. En el teléfono, abrí la página de **Releases** del repo y bajá `Vidas-….apk`. No lo abras: es para el reloj.
 2. En el reloj, prendé **Depuración inalámbrica** y dejá esa pantalla abierta.
-3. En Wear Installer 2, revisá la IP. Si pide un puerto, es el de esa pantalla (los números después de los dos puntos), no el de vincular.
-4. **Custom APK** → elegí `Vidas-….apk` → **Install**.
-5. Buscá **Vidas** en la lista de apps del reloj y abrila.
-6. Al terminar, apagá **Depuración inalámbrica**: gasta batería.
+3. En la app, poné la IP y el puerto de **esa** pantalla y tocá **CONNECT**. No uses el puerto 5555 ni el de vincular.
+4. Tocá **Install APK file** y elegí `Vidas-….apk`.
+5. Al terminar, apagá **Depuración inalámbrica**: gasta batería.
 
 No desinstales la versión anterior: la nueva va encima y así no se pierde la partida.
 
+## Que se actualice sola (desde la 0.1.0, una sola vez)
+
+1. Abrí **Vidas** en el reloj, sin una partida en curso, y tocá **Actualizar sola**, arriba.
+2. En la pantalla que se abre, permití que Vidas instale apps.
+3. Volvé a Vidas. Si arriba ahora dice el número de versión, quedó activado.
+
+Desde ahí busca versiones nuevas una vez por día mientras el reloj carga, y también cuando salís de la app sin una partida en curso. Necesita que el reloj tenga internet en ese momento, por Wi-Fi o a través del teléfono. Nunca se instala mientras la tenés abierta.
+
+Si el reloj no la deja instalarse en silencio, vas a ver el aviso **Hay una versión nueva**: tocalo y confirmá.
+
 ## Si algo falla
 
+- **"Wireless debugging is disabled on the watch":** prendé Depuración inalámbrica en el reloj. Si se apaga sola, revisá que el reloj siga conectado al Wi-Fi.
 - **No conecta:** el puerto cambia cada vez que apagás y prendés la Depuración inalámbrica. Volvé a mirarlo.
 - **Sigue sin conectar:** algunos Wi-Fi no dejan que los aparatos se vean entre sí. Prendé la zona Wi-Fi del teléfono y conectá el reloj ahí.
-- **Dice que no está vinculado:** repetí los pasos 9 a 11.
+- **Dice que no está vinculado:** repetí los pasos 9 y 10.
 - **Otro error al instalar:** sacale una captura y pasámela, sin desinstalar nada.

@@ -1,18 +1,25 @@
 # Progreso
 
-## Etapa 0: el camino (en curso)
+## Etapa 0: el camino (terminada)
+
+- App mínima, capturas redondas sin emulador (408 px y 456 px), firma fija y Releases desde GitHub Actions.
+- La 0.0.2 se instaló en el reloj desde el teléfono, con GeminiMan WearOS Manager.
+
+## Etapa 1: una vida (publicada, falta probarla en el reloj)
 
 **Hecho**
 
-- App mínima para Wear OS que muestra el número de versión en grande.
-- Capturas en pantalla redonda sin emulador, en 408 px (41 mm) y 456 px (45 mm).
-- GitHub Actions compila, prueba, firma y publica el Release.
-- Guía de instalación desde el teléfono: `docs/INSTALAR.md`.
-- Secreto `CLAVE_FIRMA` cargado y Release 0.0.1 publicado y firmado.
+- Reglas en Kotlin puro (`reglas/`): la partida es una lista de eventos y se guarda como texto.
+- Commander 40, Clásica 20 u otro número. Corona y toque, acumulado que se confirma solo a los 1,5 segundos, deshacer, historial y partida nueva con confirmación.
+- La partida se guarda en cada cambio confirmado y al salir.
+- Con la muñeca baja queda solo el número, en gris sobre negro. Deslizar o girar la muñeca no cierra la app durante la partida.
+- Se actualiza sola desde los Releases de GitHub (`Actualizador.kt`, `BuscarActualizacion.kt`).
 
-**Pendiente**
+**Pendiente: solo se puede comprobar en la muñeca**
 
-- Instalar 0.0.1 y después 0.0.2 encima, en el reloj y desde el teléfono. Con eso termina la etapa.
+- Sensibilidad de la corona (`PIXELES_POR_PUNTO` en `Corona.kt`) y fuerza del tic.
+- Que no vuelva a la carátula y que el giro de muñeca no la cierre.
+- Que el reloj tenga el permiso para instalar apps y acepte la actualización en silencio.
 
 ## Cómo se publica una versión
 
@@ -25,7 +32,9 @@
 - **Identificador fijo:** `io.github.tervaskanto90.lifecounter`. No depende del nombre.
 - **Firma:** la clave privada es solo de pruebas y vive en el secreto `CLAVE_FIRMA`. En el repo está solo el certificado (`firma/certificado.pem`), que es público. Si la clave se pierde, hay que desinstalar para cambiarla: GitHub no deja volver a leer un secreto.
 - **Capturas:** Roborazzi con Robolectric, como en los ejemplos oficiales de Google para Wear OS.
-- **App para instalar:** Wear Installer 2, con Bugjaeger de respaldo. Falta confirmarla en Wear OS 7.1.
+- **App para instalar:** GeminiMan WearOS Manager, confirmada en el Pixel Watch 3 con Wear OS 7.1.
+- **Actualización sola:** la app consulta el último Release y se instala encima con el instalador de Android, sin Play Store ni servidor propio. Android exige la misma firma. Necesita que el repo siga siendo público: si pasa a privado, deja de encontrar versiones.
+- **Cuándo se actualiza:** una vez por día mientras carga, y al salir sin partida en curso. Nunca con la app a la vista, porque instalar la cierra. Jugar no usa internet.
 
 ## Lo que descubrimos
 
@@ -36,3 +45,6 @@
 - Una app para Android 16 o más nuevo sigue visible con la muñeca baja, y se puede actualizar solo una vez por minuto. Para no volver a la carátula hace falta una Ongoing Activity o, desde Wear OS 7, una Live Update (Etapa 1).
 - Instalar por depuración inalámbrica (ADB) no pide la verificación de desarrolladores de Google.
 - Compose 1.13 obliga a compilar contra Android 37.1 o más nuevo. Se usa 37.2.
+- La conexión del reloj usa el puerto que muestra Depuración inalámbrica, no el 5555.
+- Una app puede actualizarse a sí misma sin preguntar si tiene permiso para instalar apps, declara `UPDATE_PACKAGES_WITHOUT_USER_ACTION` y apunta a un Android reciente. La documentación no dice nada de relojes.
+- Google va a extender en 2027 la verificación de desarrolladores a todas las apps. Instalar por ADB queda exento, pero la actualización sola podría dejar de andar. Hoy la documentación habla solo de teléfonos y tablets. Si llega al reloj, hay una cuenta gratuita para hasta 50 dispositivos.
