@@ -5,7 +5,7 @@
 - App mínima, capturas redondas sin emulador (408 px y 456 px), firma fija y Releases desde GitHub Actions.
 - La 0.0.2 se instaló en el reloj desde el teléfono, con GeminiMan WearOS Manager.
 
-## Etapa 1: una vida (publicada, falta probarla en el reloj)
+## Etapa 1: una vida (0.1.0 publicada, falta probarla en el reloj)
 
 **Hecho**
 
@@ -14,6 +14,7 @@
 - La partida se guarda en cada cambio confirmado y al salir.
 - Con la muñeca baja queda solo el número, en gris sobre negro. Deslizar o girar la muñeca no cierra la app durante la partida.
 - Se actualiza sola desde los Releases de GitHub (`Actualizador.kt`, `BuscarActualizacion.kt`).
+- La 0.1.1 es igual a la 0.1.0: está para comprobar que se instala sola.
 
 **Pendiente: solo se puede comprobar en la muñeca**
 
