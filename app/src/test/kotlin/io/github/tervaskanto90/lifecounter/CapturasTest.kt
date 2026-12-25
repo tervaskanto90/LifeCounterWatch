@@ -175,6 +175,13 @@ class CapturasTest(private val reloj: Reloj) {
         assertTrue("Prendido: $porcentaje %", porcentaje < 15)
     }
 
+    @Test
+    fun ajustes(): Unit = capturar("8-ajustes", mesa) {
+        compose.onNodeWithContentDescription("Menú de la partida").performClick()
+        compose.onNodeWithText("Ajustes").performClick()
+        compose.onNodeWithText("Girar la muñeca").performClick()
+    }
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capturar(
         pantalla: String,
@@ -191,7 +198,7 @@ class CapturasTest(private val reloj: Reloj) {
             val alcance = rememberCoroutineScope()
             control = remember { ControlDePartida(AlmacenEnMemoria(partida), alcance) }
             CompositionLocalProvider(LocalAmbientModeManager provides remember { AmbienteDePrueba(modo) }) {
-                AppVidas(control, Ajustes(compose.activity), VibracionDePrueba(), version = Actualizador(compose.activity).versionInstalada, seActualizaSola = seActualizaSola)
+                AppVidas(control, Ajustes(compose.activity), GiroscopioDePrueba(), VibracionDePrueba(), version = Actualizador(compose.activity).versionInstalada, seActualizaSola = seActualizaSola)
             }
         }
         compose.waitForIdle()

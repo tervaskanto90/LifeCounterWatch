@@ -17,17 +17,19 @@ import androidx.wear.compose.material3.onehandedgesture.oneHandedGesture
 import androidx.wear.compose.material3.onehandedgesture.rememberOneHandedGestureConfiguration
 import io.github.tervaskanto90.lifecounter.Ajustes
 import io.github.tervaskanto90.lifecounter.ControlDePartida
+import io.github.tervaskanto90.lifecounter.Giroscopio
 import io.github.tervaskanto90.lifecounter.Vibracion
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
 import io.github.tervaskanto90.lifecounter.reglas.Contador
 import io.github.tervaskanto90.lifecounter.reglas.Partida
 
-private enum class Lugar { Principal, OtroNumero, Permiso, Menu, Confirmar }
+private enum class Lugar { Principal, OtroNumero, Permiso, Ajustes, Menu, Confirmar }
 
 @Composable
 fun AppVidas(
     control: ControlDePartida,
     ajustes: Ajustes,
+    giroscopio: Giroscopio,
     vibracion: Vibracion,
     version: String,
     seActualizaSola: Boolean,
@@ -59,6 +61,7 @@ fun AppVidas(
                     when (lugar) {
                         Lugar.OtroNumero -> PantallaOtroNumero(vibracion, empezar)
                         Lugar.Permiso -> PantallaPermiso(volver)
+                        Lugar.Ajustes -> PantallaAjustes(ajustes, giroscopio, vibracion)
                         else -> PantallaInicio(
                             ajustes = ajustes,
                             version = version,
@@ -66,10 +69,11 @@ fun AppVidas(
                             alVerPermiso = { lugar = Lugar.Permiso },
                             alEmpezar = empezar,
                             alPedirOtroNumero = { lugar = Lugar.OtroNumero },
+                            alVerAjustes = { lugar = Lugar.Ajustes },
                         )
                     }
                 }
-                else -> ConPartida(partida, control, vibracion, lugar) { lugar = it }
+                else -> ConPartida(partida, control, ajustes, giroscopio, vibracion, lugar) { lugar = it }
             }
         }
     }
@@ -79,16 +83,23 @@ fun AppVidas(
 private fun ConPartida(
     partida: Partida,
     control: ControlDePartida,
+    ajustes: Ajustes,
+    giroscopio: Giroscopio,
     vibracion: Vibracion,
     lugar: Lugar,
     irA: (Lugar) -> Unit,
 ) {
     // Durante la partida, "volver" (deslizar o girar la muñeca) nunca cierra la app: desde un menú
     // vuelve a la vida y desde la vida no hace nada. Para salir está la corona.
-    BackHandler { irA(if (lugar == Lugar.Confirmar) Lugar.Menu else Lugar.Principal) }
+    BackHandler { irA(if (lugar == Lugar.Confirmar || lugar == Lugar.Ajustes) Lugar.Menu else Lugar.Principal) }
 
     when (lugar) {
-        Lugar.Menu -> PantallaMenu(partida) { irA(Lugar.Confirmar) }
+        Lugar.Menu -> PantallaMenu(
+            partida = partida,
+            alPedirPartidaNueva = { irA(Lugar.Confirmar) },
+            alVerAjustes = { irA(Lugar.Ajustes) },
+        )
+        Lugar.Ajustes -> PantallaAjustes(ajustes, giroscopio, vibracion)
         Lugar.Confirmar -> PantallaConfirmar(
             alConfirmar = {
                 control.terminar()
@@ -99,6 +110,8 @@ private fun ConPartida(
         else -> PantallaPartida(
             partida = partida,
             control = control,
+            ajustes = ajustes,
+            giroscopio = giroscopio,
             vibracion = vibracion,
             alVerMenu = {
                 control.confirmar()
@@ -109,7 +122,10 @@ private fun ConPartida(
     }
 }
 
-/** Al barajar se gira la muñeca sin querer. La documentación indica tomar el gesto y no hacer nada. */
+/**
+ * El giro de muñeca del sistema es "volver", y al barajar sale sin querer. La documentación indica
+ * tomar el gesto y no hacer nada.
+ */
 @Composable
 private fun Modifier.sinGiroDeMuneca(): Modifier = oneHandedGesture(
     gestureConfiguration = rememberOneHandedGestureConfiguration(OneHandedGestureAction.Dismiss),

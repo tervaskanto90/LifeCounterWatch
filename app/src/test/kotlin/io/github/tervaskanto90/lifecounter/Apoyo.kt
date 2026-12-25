@@ -30,3 +30,23 @@ class VibracionDePrueba : Vibracion {
         avisos++
     }
 }
+
+class GiroscopioDePrueba : Giroscopio {
+    private var alMedir: ((Float, Long) -> Unit)? = null
+    private var ahora = 0L
+    val midiendo get() = alMedir != null
+
+    override fun medir(alMedir: (velocidad: Float, ahoraMs: Long) -> Unit): AutoCloseable {
+        this.alMedir = alMedir
+        return AutoCloseable { this.alMedir = null }
+    }
+
+    /** Un giro de ida y vuelta con el brazo quieto antes y después. */
+    fun girar() {
+        val velocidades = List(60) { 0f } + List(10) { 9f } + List(10) { -9f } + List(20) { 0f }
+        velocidades.forEach {
+            ahora += 20
+            alMedir?.invoke(it, ahora)
+        }
+    }
+}

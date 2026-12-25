@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
         BuscarActualizacion.programar(this)
         val control = modelo.control
         val vibracion = VibracionDelReloj(this)
+        val giroscopio = GiroscopioDelReloj(this)
         setContent {
             val hayPartida = control.partida != null
             LaunchedEffect(hayPartida) {
@@ -52,6 +53,7 @@ class MainActivity : ComponentActivity() {
                 AppVidas(
                     control = control,
                     ajustes = modelo.ajustes,
+                    giroscopio = giroscopio,
                     vibracion = vibracion,
                     version = actualizador.versionInstalada,
                     seActualizaSola = seActualizaSola,

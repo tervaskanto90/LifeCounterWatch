@@ -45,6 +45,7 @@ internal fun PantallaInicio(
     alVerPermiso: () -> Unit,
     alEmpezar: (Int) -> Unit,
     alPedirOtroNumero: () -> Unit,
+    alVerAjustes: () -> Unit,
 ) {
     val lista = rememberTransformingLazyColumnState()
     PantallaRedonda(Modifier.background(Color.Black)) { lado ->
@@ -79,6 +80,7 @@ internal fun PantallaInicio(
                     }
                 }
                 item { Opcion(stringResource(R.string.otro_numero), lado, alPedirOtroNumero) }
+                item { Opcion(stringResource(R.string.ajustes), lado, alVerAjustes) }
             }
         }
     }
@@ -129,7 +131,7 @@ private fun RowScope.Jugadores(cantidad: Int, ajustes: Ajustes, lado: Dp) {
             .align(Alignment.CenterVertically)
             .clip(CircleShape)
             .background(if (elegido) ColorPrincipal else Color.Transparent)
-            .selectable(selected = elegido, role = Role.RadioButton) { ajustes.jugadores = cantidad }
+            .selectable(selected = elegido, role = Role.RadioButton) { ajustes.elegirJugadores(cantidad) }
             .padding(vertical = 12.dp),
         color = if (elegido) Color.Black else Color.White,
         fontSize = (lado * 0.062f).comoLetra(),

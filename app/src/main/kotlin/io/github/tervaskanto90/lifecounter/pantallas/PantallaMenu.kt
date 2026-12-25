@@ -30,24 +30,22 @@ import io.github.tervaskanto90.lifecounter.reglas.Contador
 import io.github.tervaskanto90.lifecounter.reglas.Partida
 import io.github.tervaskanto90.lifecounter.reglas.Renglon
 
-/** Los últimos cambios, del más nuevo al más viejo, y la salida para empezar otra partida. */
+/** Empezar otra partida, los ajustes y los últimos cambios, del más nuevo al más viejo. */
 @Composable
-internal fun PantallaMenu(partida: Partida, alPedirPartidaNueva: () -> Unit) {
+internal fun PantallaMenu(partida: Partida, alPedirPartidaNueva: () -> Unit, alVerAjustes: () -> Unit) {
     val historial = partida.historial
     val lista = rememberTransformingLazyColumnState()
     ScreenScaffold(scrollState = lista, modifier = Modifier.background(Color.Black)) { margen ->
         TransformingLazyColumn(state = lista, contentPadding = margen) {
             item {
-                Button(
-                    onClick = alPedirPartidaNueva,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
-                    colors = ButtonDefaults.buttonColors(containerColor = FondoBoton, contentColor = Color.White),
-                ) {
-                    Text(stringResource(R.string.partida_nueva), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                }
+                BotonDeMenu(
+                    texto = stringResource(R.string.partida_nueva),
+                    alTocar = alPedirPartidaNueva,
+                    // Deja arriba el lugar justo para que el borde redondo no lo corte.
+                    modifier = Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
+                )
             }
+            item { BotonDeMenu(stringResource(R.string.ajustes), alVerAjustes) }
             item {
                 Text(
                     text = stringResource(if (historial.isEmpty()) R.string.sin_cambios else R.string.cambios),
@@ -59,6 +57,17 @@ internal fun PantallaMenu(partida: Partida, alPedirPartidaNueva: () -> Unit) {
             }
             items(historial.takeLast(CAMBIOS_VISIBLES).asReversed()) { renglon -> RenglonDelHistorial(renglon, partida.configuracion) }
         }
+    }
+}
+
+@Composable
+private fun BotonDeMenu(texto: String, alTocar: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = alTocar,
+        modifier = modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(containerColor = FondoBoton, contentColor = Color.White),
+    ) {
+        Text(texto, Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     }
 }
 

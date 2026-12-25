@@ -54,6 +54,8 @@ internal fun nombreDe(contador: Contador, configuracion: Configuracion): String 
 internal val Colores = ColorScheme(
     primary = ColorPrincipal,
     onPrimary = Color.Black,
+    primaryContainer = FondoBoton,
+    onPrimaryContainer = Color.White,
     surfaceContainer = Color(0xFF2A2A2A),
     onSurface = Color.White,
     onSurfaceVariant = Color.White,

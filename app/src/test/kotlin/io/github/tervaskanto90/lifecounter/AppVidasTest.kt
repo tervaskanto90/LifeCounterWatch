@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performRotaryScrollInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.lifecycle.Lifecycle
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.LocalAmbientModeManager
 import io.github.tervaskanto90.lifecounter.pantallas.AppVidas
@@ -41,6 +42,7 @@ class AppVidasTest {
     private val almacen = AlmacenEnMemoria()
     private val ambiente = AmbienteDePrueba()
     private val vibracion = VibracionDePrueba()
+    private val giroscopio = GiroscopioDePrueba()
     private val ajustes by lazy { Ajustes(compose.activity) }
     private var seActualizaSola = true
     private lateinit var control: ControlDePartida
@@ -51,7 +53,7 @@ class AppVidasTest {
             val alcance = rememberCoroutineScope()
             control = remember { ControlDePartida(almacen, alcance) }
             CompositionLocalProvider(LocalAmbientModeManager provides ambiente) {
-                AppVidas(control, ajustes, vibracion, version = "0.1.0", seActualizaSola = seActualizaSola)
+                AppVidas(control, ajustes, giroscopio, vibracion, version = "0.1.0", seActualizaSola = seActualizaSola)
             }
         }
     }
@@ -262,5 +264,64 @@ class AppVidasTest {
         assertEquals(Contador.Vida, control.contador)
         girar(-48f)
         assertEquals(39, control.partida?.vida(0))
+    }
+
+    private fun girarLaMuneca() {
+        compose.runOnUiThread { giroscopio.girar() }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `el giro de muneca viene apagado y no usa el sensor`() {
+        abrir(Partida(Configuracion.para(40, jugadores = 1)))
+        assertFalse(giroscopio.midiendo)
+    }
+
+    @Test
+    fun `girar la muneca pasa de contador en ronda y nunca cambia los numeros`() {
+        ajustes.usarGestos(true)
+        abrir(Partida(Configuracion.para(40, jugadores = 2)))
+        control.cambiar(-3)
+        val vistos = List(3) {
+            girarLaMuneca()
+            control.contador
+        }
+        assertEquals(listOf(Contador.Comandante(0), Contador.Veneno, Contador.Vida), vistos)
+        assertEquals(Partida(Configuracion.para(40, jugadores = 2)).cambiar(0, Contador.Vida, -3), control.partida)
+    }
+
+    @Test
+    fun `con la muneca baja o fuera de la partida se apaga el sensor`() {
+        ajustes.usarGestos(true)
+        abrir(Partida(Configuracion(40)))
+        compose.waitForIdle()
+        assertTrue(giroscopio.midiendo)
+        ambiente.currentAmbientMode = AmbientMode.Ambient(true, false)
+        compose.waitForIdle()
+        assertFalse(giroscopio.midiendo)
+        ambiente.currentAmbientMode = AmbientMode.Interactive
+        compose.waitForIdle()
+        assertTrue(giroscopio.midiendo)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        assertFalse(giroscopio.midiendo)
+    }
+
+    @Test
+    fun `los ajustes prenden el gesto, cambian la sensibilidad y dejan probarlo`() {
+        abrir(Partida(Configuracion(40)))
+        tocar("Menú de la partida")
+        compose.onNodeWithText("Ajustes").performClick()
+        compose.onNodeWithText("Girar la muñeca").performClick()
+        compose.onNodeWithText("Sensibilidad").performClick()
+        assertEquals(true to Sensibilidad.Alta, Ajustes(compose.activity).let { it.gestos to it.sensibilidad })
+
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { giroscopio.girar() }
+        compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithText("Giro detectado").assertExists()
+        compose.mainClock.autoAdvance = true
+
+        volver()
+        seVe("Partida nueva")
     }
 }

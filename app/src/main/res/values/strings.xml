@@ -17,6 +17,16 @@
     <string name="comandante_numero">Comandante %1$d</string>
     <string name="nombre_y_valor">%1$s %2$s</string>
     <string name="sin_vidas">Sin vidas</string>
+    <string name="ajustes">Ajustes</string>
+    <string name="gesto_experimental">Experimental</string>
+    <string name="girar_la_muneca">Girar la muñeca</string>
+    <string name="pasa_de_contador">Pasa de contador</string>
+    <string name="sensibilidad">Sensibilidad</string>
+    <string name="sensibilidad_baja">Baja</string>
+    <string name="sensibilidad_media">Media</string>
+    <string name="sensibilidad_alta">Alta</string>
+    <string name="proba_el_giro">Probalo acá: girá y volvé rápido, con el brazo quieto</string>
+    <string name="giro_detectado">Giro detectado</string>
     <string name="sumar">Sumar uno</string>
     <string name="restar">Restar uno</string>
     <string name="elegir_mi_lado">Elegir mi lado</string>

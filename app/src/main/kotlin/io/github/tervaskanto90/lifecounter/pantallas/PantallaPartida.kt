@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,23 +32,29 @@ import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.AnimatedPage
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.VerticalPageIndicator
+import io.github.tervaskanto90.lifecounter.Ajustes
+import io.github.tervaskanto90.lifecounter.AlGirarLaMuneca
 import io.github.tervaskanto90.lifecounter.ControlDePartida
 import io.github.tervaskanto90.lifecounter.ControlDePartida.Companion.RIVAL
 import io.github.tervaskanto90.lifecounter.ControlDePartida.Companion.YO
+import io.github.tervaskanto90.lifecounter.Giroscopio
 import io.github.tervaskanto90.lifecounter.R
 import io.github.tervaskanto90.lifecounter.Vibracion
 import io.github.tervaskanto90.lifecounter.corona
 import io.github.tervaskanto90.lifecounter.reglas.Contador
 import io.github.tervaskanto90.lifecounter.reglas.Partida
+import kotlinx.coroutines.launch
 
 /**
  * Una página por contador, que se pasan deslizando en vertical: hacia el costado es "volver". La
- * corona y los toques cambian el contador que se ve.
+ * corona y los toques cambian el contador que se ve. Girar la muñeca solo pasa al siguiente.
  */
 @Composable
 internal fun PantallaPartida(
     partida: Partida,
     control: ControlDePartida,
+    ajustes: Ajustes,
+    giroscopio: Giroscopio,
     vibracion: Vibracion,
     alVerMenu: () -> Unit,
     modifier: Modifier = Modifier,
@@ -56,6 +63,15 @@ internal fun PantallaPartida(
     val paginas = rememberPagerState(initialPage = contadores.indexOf(control.contador)) { contadores.size }
     LaunchedEffect(paginas) {
         snapshotFlow { paginas.currentPage }.collect { control.elegir(contador = contadores[it]) }
+    }
+    val alcance = rememberCoroutineScope()
+    AlGirarLaMuneca(ajustes, giroscopio) {
+        vibracion.tic()
+        val siguiente = paginas.currentPage + 1
+        alcance.launch {
+            // Del último al primero salta: al cruzar páginas, el foco de la corona corta la animación.
+            if (siguiente < contadores.size) paginas.animateScrollToPage(siguiente) else paginas.scrollToPage(0)
+        }
     }
     val cambiar = { puntos: Int -> vibracion.acompanar(control.cambiar(puntos)) }
     val unoSolo = partida.configuracion.jugadores == 1

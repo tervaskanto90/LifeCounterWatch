@@ -38,6 +38,15 @@
 - Aviso en rojo, con vibración distinta, a los 21 del mismo comandante, 10 de veneno o vida 0.
 - La corona la recibe la página a la vista. Puesta alrededor de todas las páginas, no respondía hasta deslizar una vez.
 
+## Etapa 4: girar la muñeca (0.4.0)
+
+- Experimental y apagado por defecto. Se prende en **Ajustes**, desde el inicio o el menú de la partida, con tres sensibilidades y un lugar para probarlo.
+- Una ida y vuelta rápida, con el brazo quieto antes y después, pasa al contador siguiente. Nunca cambia un número.
+- Usa el giroscopio directo. El gesto propio de Wear OS significa "volver", y Google pide no darle otro uso.
+- El sensor solo mide con la pantalla activa y la partida o los Ajustes a la vista.
+- Los límites se probaron con movimientos simulados. Falta ajustarlos con el uso real, sobre todo al barajar.
+- Descubierto: animar el pase entre páginas que no son vecinas se corta, porque cada página toma el foco de la corona al cruzarla.
+
 ## Cómo se publica una versión
 
 1. Subir `vidas.versionName` y `vidas.versionCode` en `gradle.properties`.
