@@ -8,11 +8,11 @@
 - Capturas en pantalla redonda sin emulador, en 408 px (41 mm) y 456 px (45 mm).
 - GitHub Actions compila, prueba, firma y publica el Release.
 - Guía de instalación desde el teléfono: `docs/INSTALAR.md`.
+- Secreto `CLAVE_FIRMA` cargado y Release 0.0.1 publicado y firmado.
 
 **Pendiente**
 
-- Cargar el secreto `CLAVE_FIRMA` en GitHub.
-- Publicar 0.0.1 y 0.0.2, e instalarlas en el reloj una encima de la otra.
+- Instalar 0.0.1 y después 0.0.2 encima, en el reloj y desde el teléfono. Con eso termina la etapa.
 
 ## Cómo se publica una versión
 
