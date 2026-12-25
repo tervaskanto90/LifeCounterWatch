@@ -43,6 +43,11 @@ android {
     }
 }
 
+tasks.withType<Test>().configureEach {
+    // Las capturas son parte del resultado: así vuelven también cuando Gradle reutiliza pruebas ya hechas.
+    outputs.dir(layout.buildDirectory.dir("capturas")).withPropertyName("capturas")
+}
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.activity.compose)
