@@ -9,7 +9,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.LocalAmbientModeManager
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -17,6 +21,9 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.github.tervaskanto90.lifecounter.pantallas.AppVidas
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
+import io.github.tervaskanto90.lifecounter.reglas.Contador
+import io.github.tervaskanto90.lifecounter.reglas.Contador.Comandante
+import io.github.tervaskanto90.lifecounter.reglas.Contador.Veneno
 import io.github.tervaskanto90.lifecounter.reglas.Contador.Vida
 import io.github.tervaskanto90.lifecounter.reglas.Partida
 import org.junit.Assert.assertTrue
@@ -69,24 +76,24 @@ class CapturasTest(private val reloj: Reloj) {
     fun otroNumero(): Unit = capturar("2-otro-numero") { compose.onNodeWithText("Otro número").performClick() }
 
     @Test
-    fun partida(): Unit = capturar("3-partida", Partida(Configuracion(40)))
+    fun partida(): Unit = capturar("3-partida", Partida(Configuracion.para(40, jugadores = 1)))
 
     @Test
-    fun restando(): Unit = capturar("4-restando", Partida(Configuracion(40)).cambiar(0, Vida, 2)) {
+    fun restando(): Unit = capturar("4-restando", Partida(Configuracion.para(40, jugadores = 1)).cambiar(0, Vida, 2)) {
         compose.mainClock.autoAdvance = false
         compose.runOnUiThread { control.cambiar(-7) }
         compose.mainClock.advanceTimeBy(100)
     }
 
     @Test
-    fun tresCifras(): Unit = capturar("5-tres-cifras", Partida(Configuracion(40)).cambiar(0, Vida, 60)) {
+    fun tresCifras(): Unit = capturar("5-tres-cifras", Partida(Configuracion.para(40, jugadores = 1)).cambiar(0, Vida, 60)) {
         compose.mainClock.autoAdvance = false
         compose.runOnUiThread { control.cambiar(128) }
         compose.mainClock.advanceTimeBy(100)
     }
 
     @Test
-    fun negativa(): Unit = capturar("6-negativa", Partida(Configuracion(40)).cambiar(0, Vida, -52))
+    fun negativa(): Unit = capturar("6-negativa", Partida(Configuracion.para(40, jugadores = 1)).cambiar(0, Vida, -52))
 
     private val deADos = Partida(Configuracion.para(40, jugadores = 2)).cambiar(0, Vida, -12).cambiar(1, Vida, 64)
 
@@ -110,14 +117,43 @@ class CapturasTest(private val reloj: Reloj) {
     @Test
     fun sinVida(): Unit = capturar("6-sin-vida", deADos.cambiar(0, Vida, -28))
 
+    private val mesa = Partida(Configuracion.para(40, jugadores = 1)).cambiar(0, Comandante(0), 14).cambiar(0, Veneno, 3)
+
+    private fun enElContador(contador: Contador, puntos: Int = 0): () -> Unit = {
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { if (contador == Veneno) swipeDown() else swipeUp() }
+        compose.mainClock.advanceTimeBy(1000)
+        if (puntos != 0) compose.runOnUiThread { control.cambiar(puntos) }
+        compose.mainClock.advanceTimeBy(100)
+    }
+
+    @Test
+    fun comandante(): Unit = capturar("5-comandante", mesa, antes = enElContador(Comandante(0)))
+
+    @Test
+    fun comandanteFatal(): Unit = capturar("5-comandante-fatal", mesa, antes = enElContador(Comandante(0), 7))
+
+    @Test
+    fun veneno(): Unit = capturar("5-veneno", mesa, antes = enElContador(Veneno))
+
+    @Test
+    fun avisoEnLaVida(): Unit = capturar("6-aviso-veneno", mesa.cambiar(0, Veneno, 7))
+
+    @Test
+    fun dosComandantes(): Unit =
+        capturar("5-dos-comandantes", deADos.cambiar(1, Comandante(0), 21), antes = enElContador(Comandante(0)))
+
+    @Test
+    fun dosAviso(): Unit = capturar("6-dos-aviso", deADos.cambiar(1, Comandante(0), 21))
+
     @Test
     fun historial(): Unit = capturar(
         "7-historial",
-        Partida(Configuracion(40)).cambiar(0, Vida, -3).cambiar(0, Vida, 5).cambiar(0, Vida, -12),
+        mesa,
     ) { compose.onNodeWithContentDescription("Menú de la partida").performClick() }
 
     @Test
-    fun confirmar(): Unit = capturar("8-confirmar", Partida(Configuracion(40))) {
+    fun confirmar(): Unit = capturar("8-confirmar", Partida(Configuracion.para(40, jugadores = 1))) {
         compose.onNodeWithContentDescription("Menú de la partida").performClick()
         compose.onNodeWithText("Partida nueva").performClick()
     }

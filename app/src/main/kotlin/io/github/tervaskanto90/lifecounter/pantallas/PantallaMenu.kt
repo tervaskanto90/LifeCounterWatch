@@ -2,6 +2,7 @@ package io.github.tervaskanto90.lifecounter.pantallas
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,11 +25,15 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import io.github.tervaskanto90.lifecounter.R
+import io.github.tervaskanto90.lifecounter.reglas.Configuracion
+import io.github.tervaskanto90.lifecounter.reglas.Contador
+import io.github.tervaskanto90.lifecounter.reglas.Partida
 import io.github.tervaskanto90.lifecounter.reglas.Renglon
 
 /** Los últimos cambios, del más nuevo al más viejo, y la salida para empezar otra partida. */
 @Composable
-internal fun PantallaMenu(historial: List<Renglon>, alPedirPartidaNueva: () -> Unit) {
+internal fun PantallaMenu(partida: Partida, alPedirPartidaNueva: () -> Unit) {
+    val historial = partida.historial
     val lista = rememberTransformingLazyColumnState()
     ScreenScaffold(scrollState = lista, modifier = Modifier.background(Color.Black)) { margen ->
         TransformingLazyColumn(state = lista, contentPadding = margen) {
@@ -52,19 +57,24 @@ internal fun PantallaMenu(historial: List<Renglon>, alPedirPartidaNueva: () -> U
                     textAlign = TextAlign.Center,
                 )
             }
-            items(historial.takeLast(CAMBIOS_VISIBLES).asReversed()) { renglon -> RenglonDelHistorial(renglon) }
+            items(historial.takeLast(CAMBIOS_VISIBLES).asReversed()) { renglon -> RenglonDelHistorial(renglon, partida.configuracion) }
         }
     }
 }
 
 @Composable
-private fun RenglonDelHistorial(renglon: Renglon) {
+private fun RenglonDelHistorial(renglon: Renglon, configuracion: Configuracion) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(conSigno(renglon.cantidad), color = colorDe(renglon.jugador), fontSize = 22.sp, style = cifras())
+        Column {
+            Text(conSigno(renglon.cantidad), color = colorDe(renglon.jugador), fontSize = 22.sp, style = cifras())
+            if (renglon.contador != Contador.Vida) {
+                Text(nombreDe(renglon.contador, configuracion), color = colorDe(renglon.contador), fontSize = 13.sp)
+            }
+        }
         Text(
             text = renglon.valor.comoTexto(),
             color = Color.White,

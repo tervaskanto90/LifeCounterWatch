@@ -30,6 +30,14 @@
 - Las partidas guardadas con versiones anteriores siguen después de actualizar.
 - Arreglado: si se cerraba y reabría la app justo mientras guardaba, se podía perder el último cambio.
 
+## Etapa 3: otros contadores (0.3.0)
+
+- Deslizando hacia arriba o abajo se pasa entre veneno, vida y daño de comandante. Hacia el costado sigue siendo "volver".
+- Con un jugador en Commander hay tres comandantes rivales; con dos, el del otro. La Clásica lleva solo vida y veneno.
+- El daño de comandante baja la vida en el mismo paso, y deshacer revierte las dos cosas.
+- Aviso en rojo, con vibración distinta, a los 21 del mismo comandante, 10 de veneno o vida 0.
+- La corona la recibe la página a la vista. Puesta alrededor de todas las páginas, no respondía hasta deslizar una vez.
+
 ## Cómo se publica una versión
 
 1. Subir `vidas.versionName` y `vidas.versionCode` en `gradle.properties`.

@@ -88,7 +88,7 @@ private fun ConPartida(
     BackHandler { irA(if (lugar == Lugar.Confirmar) Lugar.Menu else Lugar.Principal) }
 
     when (lugar) {
-        Lugar.Menu -> PantallaMenu(partida.historial) { irA(Lugar.Confirmar) }
+        Lugar.Menu -> PantallaMenu(partida) { irA(Lugar.Confirmar) }
         Lugar.Confirmar -> PantallaConfirmar(
             alConfirmar = {
                 control.terminar()

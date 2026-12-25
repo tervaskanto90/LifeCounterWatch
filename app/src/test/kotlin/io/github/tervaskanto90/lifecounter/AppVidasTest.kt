@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -12,6 +13,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performRotaryScrollInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.LocalAmbientModeManager
 import io.github.tervaskanto90.lifecounter.pantallas.AppVidas
@@ -212,5 +216,51 @@ class AppVidasTest {
         abrir(Partida(Configuracion(1)))
         tocar("Restar uno")
         assertEquals(0 to 1, vibracion.tics to vibracion.avisos)
+    }
+
+    private fun deslizar(gesto: TouchInjectionScope.() -> Unit) = compose.onRoot().performTouchInput(gesto)
+
+    @Test
+    fun `deslizar cambia de contador y el dano de comandante baja la vida`() {
+        abrir(Partida(Configuracion.para(40, jugadores = 1)))
+        deslizar { swipeUp() }
+        seVe("Comandante 1")
+        assertEquals(40, control.partida?.vida(0))
+        girar(48f * 5)
+        assertEquals(5, control.partida?.valor(0, Contador.Comandante(0)))
+        seVe("Vida 35")
+
+        deslizar { swipeDown() }
+        seVe("35")
+        deslizar { swipeDown() }
+        seVe("Veneno")
+        tocar("Sumar uno")
+        assertEquals(1, control.partida?.valor(0, Contador.Veneno))
+        assertEquals(35, control.partida?.vida(0))
+    }
+
+    @Test
+    fun `con dos jugadores el veneno va al lado elegido`() {
+        abrir(Partida(Configuracion.para(20, jugadores = 2)))
+        tocar("Elegir el lado del rival")
+        deslizar { swipeDown() }
+        girar(48f * 10)
+        assertEquals(listOf(0, 10), listOf(0, 1).map { control.partida!!.valor(it, Contador.Veneno) })
+        assertEquals(1, vibracion.avisos)
+        deslizar { swipeUp() }
+        seVe("Veneno 10")
+    }
+
+    @Test
+    fun `al bajar la muneca vuelve a la vida`() {
+        abrir(Partida(Configuracion.para(40, jugadores = 1)))
+        deslizar { swipeUp() }
+        ambiente.currentAmbientMode = AmbientMode.Ambient(true, false)
+        seVe("40")
+        ambiente.currentAmbientMode = AmbientMode.Interactive
+        compose.waitForIdle()
+        assertEquals(Contador.Vida, control.contador)
+        girar(-48f)
+        assertEquals(39, control.partida?.vida(0))
     }
 }
