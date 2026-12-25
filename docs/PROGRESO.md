@@ -49,3 +49,4 @@
 - La conexión del reloj usa el puerto que muestra Depuración inalámbrica, no el 5555.
 - Una app puede actualizarse a sí misma sin preguntar si tiene permiso para instalar apps, declara `UPDATE_PACKAGES_WITHOUT_USER_ACTION` y apunta a un Android reciente. La documentación no dice nada de relojes.
 - Google va a extender en 2027 la verificación de desarrolladores a todas las apps. Instalar por ADB queda exento, pero la actualización sola podría dejar de andar. Hoy la documentación habla solo de teléfonos y tablets. Si llega al reloj, hay una cuenta gratuita para hasta 50 dispositivos.
+- En el Pixel Watch 3 con Wear OS 7.1, el pedido de Android para abrir "Instalar apps desconocidas" (`ACTION_MANAGE_UNKNOWN_APP_SOURCES`) lleva a los ajustes generales. El permiso se da por ADB con `appops`; falta confirmarlo en el reloj. Si anda, hay que cambiar lo que hace el botón **Actualizar sola**, que así no sirve.

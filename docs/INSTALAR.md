@@ -33,9 +33,17 @@ No desinstales la versión anterior: la nueva va encima y así no se pierde la p
 
 ## Que se actualice sola (desde la 0.1.0, una sola vez)
 
-1. Abrí **Vidas** en el reloj, sin una partida en curso, y tocá **Actualizar sola**, arriba.
-2. En la pantalla que se abre, permití que Vidas instale apps.
-3. Volvé a Vidas. Si arriba ahora dice el número de versión, quedó activado.
+El botón **Actualizar sola** del reloj abre los ajustes generales, porque el Pixel Watch 3 no lleva directo a ese permiso. Se da desde el teléfono:
+
+1. Conectá GeminiMan con el reloj, igual que para instalar.
+2. En GeminiMan, buscá la opción para ejecutar comandos (**ADB shell**), pegá esta línea y ejecutala:
+
+   ```
+   appops set io.github.tervaskanto90.lifecounter REQUEST_INSTALL_PACKAGES allow
+   ```
+
+   Si no la toma, probá con `adb shell ` adelante. Si sale bien, lo normal es que no muestre ningún mensaje.
+3. Abrí **Vidas** en el reloj, sin una partida en curso. Si arriba dice el número de versión en lugar de **Actualizar sola**, quedó activado.
 
 Desde ahí busca versiones nuevas una vez por día mientras el reloj carga, y también cuando salís de la app sin una partida en curso. Necesita que el reloj tenga internet en ese momento, por Wi-Fi o a través del teléfono. Nunca se instala mientras la tenés abierta.
 
