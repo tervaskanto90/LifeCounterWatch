@@ -5,7 +5,7 @@
     <string name="actualizar_sola">Actualizar sola</string>
     <string name="version_nueva">Hay una versión nueva</string>
     <string name="toca_para_instalar">Tocá para instalar</string>
-    <string name="sin_ajuste">El reloj no muestra ese ajuste</string>
+    <string name="como_dar_permiso">El permiso se da desde el teléfono, con los pasos de la guía</string>
     <string name="commander">Commander</string>
     <string name="clasica">Clásica</string>
     <string name="otro_numero">Otro número</string>

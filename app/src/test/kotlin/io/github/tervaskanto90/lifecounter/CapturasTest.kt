@@ -2,10 +2,11 @@ package io.github.tervaskanto90.lifecounter
 
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,7 +34,7 @@ import org.robolectric.annotation.GraphicsMode
 class CapturasTest(private val reloj: Reloj) {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private lateinit var control: ControlDePartida
 
@@ -41,7 +42,27 @@ class CapturasTest(private val reloj: Reloj) {
     fun inicio(): Unit = capturar("1-inicio")
 
     @Test
-    fun inicioSinPermiso(): Unit = capturar("1-inicio-sin-permiso", alActivar = {})
+    fun inicioSinPermiso(): Unit = capturar("1-inicio-sin-permiso", seActualizaSola = false)
+
+    @Test
+    fun permiso(): Unit = capturar("1-permiso", seActualizaSola = false) {
+        compose.onNodeWithText("Actualizar sola").performClick()
+    }
+
+    @Test
+    fun inicioConLetraGruesa(): Unit = capturar("letra-gruesa-inicio", letraGruesa = true)
+
+    @Test
+    fun partidaConLetraGruesa(): Unit = capturar("letra-gruesa-partida", Partida(Configuracion(228)), letraGruesa = true) {
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { control.cambiar(-100) }
+        compose.mainClock.advanceTimeBy(100)
+    }
+
+    @Test
+    fun otroNumeroConLetraGruesa(): Unit = capturar("letra-gruesa-otro-numero", letraGruesa = true) {
+        compose.onNodeWithText("Otro número").performClick()
+    }
 
     @Test
     fun otroNumero(): Unit = capturar("2-otro-numero") { compose.onNodeWithText("Otro número").performClick() }
@@ -100,15 +121,18 @@ class CapturasTest(private val reloj: Reloj) {
         pantalla: String,
         partida: Partida? = null,
         modo: AmbientMode = AmbientMode.Interactive,
-        alActivar: (() -> Unit)? = null,
+        seActualizaSola: Boolean = true,
+        letraGruesa: Boolean = false,
         antes: () -> Unit = {},
     ) {
         RuntimeEnvironment.setQualifiers(reloj.calificador)
+        // El ajuste "Texto en negrita" del reloj.
+        if (letraGruesa) compose.activity.resources.configuration.fontWeightAdjustment = 300
         compose.setContent {
             val alcance = rememberCoroutineScope()
             control = remember { ControlDePartida(AlmacenEnMemoria(partida), alcance) }
             CompositionLocalProvider(LocalAmbientModeManager provides remember { AmbienteDePrueba(modo) }) {
-                AppVidas(control, vibracion = {}, version = "0.1.0", alActivarActualizacion = alActivar)
+                AppVidas(control, vibracion = {}, version = Actualizador(compose.activity).versionInstalada, seActualizaSola = seActualizaSola)
             }
         }
         compose.waitForIdle()

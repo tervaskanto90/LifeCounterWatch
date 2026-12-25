@@ -19,15 +19,14 @@ import io.github.tervaskanto90.lifecounter.ControlDePartida
 import io.github.tervaskanto90.lifecounter.Vibracion
 import io.github.tervaskanto90.lifecounter.reglas.Partida
 
-private enum class Lugar { Principal, OtroNumero, Historial, Confirmar }
+private enum class Lugar { Principal, OtroNumero, Permiso, Historial, Confirmar }
 
 @Composable
 fun AppVidas(
     control: ControlDePartida,
     vibracion: Vibracion,
     version: String,
-    /** null cuando ya está activada. */
-    alActivarActualizacion: (() -> Unit)?,
+    seActualizaSola: Boolean,
 ) {
     var lugar by rememberSaveable { mutableStateOf(Lugar.Principal) }
     val enBajoConsumo = LocalAmbientModeManager.current?.currentAmbientMode is AmbientMode.Ambient
@@ -50,11 +49,18 @@ fun AppVidas(
                         control.empezar(vida)
                         lugar = Lugar.Principal
                     }
-                    if (lugar == Lugar.OtroNumero) {
-                        BackHandler { lugar = Lugar.Principal }
-                        PantallaOtroNumero(vibracion, empezar)
-                    } else {
-                        PantallaInicio(version, alActivarActualizacion, empezar) { lugar = Lugar.OtroNumero }
+                    val volver = { lugar = Lugar.Principal }
+                    BackHandler(enabled = lugar != Lugar.Principal, onBack = volver)
+                    when (lugar) {
+                        Lugar.OtroNumero -> PantallaOtroNumero(vibracion, empezar)
+                        Lugar.Permiso -> PantallaPermiso(volver)
+                        else -> PantallaInicio(
+                            version = version,
+                            seActualizaSola = seActualizaSola,
+                            alVerPermiso = { lugar = Lugar.Permiso },
+                            alEmpezar = empezar,
+                            alPedirOtroNumero = { lugar = Lugar.OtroNumero },
+                        )
                     }
                 }
                 else -> ConPartida(partida, control, vibracion, lugar) { lugar = it }

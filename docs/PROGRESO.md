@@ -14,13 +14,13 @@
 - La partida se guarda en cada cambio confirmado y al salir.
 - Con la muñeca baja queda solo el número, en gris sobre negro. Deslizar o girar la muñeca no cierra la app durante la partida.
 - Se actualiza sola desde los Releases de GitHub (`Actualizador.kt`, `BuscarActualizacion.kt`).
-- La 0.1.1 es igual a la 0.1.0: está para comprobar que se instala sola.
+- La 0.1.1 es igual a la 0.1.0: sirvió para comprobar que se instala sola.
+- 0.1.2: "Commander" entra con letra gruesa, y **Actualizar sola** explica dónde se da el permiso.
 
 **Pendiente: solo se puede comprobar en la muñeca**
 
 - Sensibilidad de la corona (`PIXELES_POR_PUNTO` en `Corona.kt`) y fuerza del tic.
 - Que no vuelva a la carátula y que el giro de muñeca no la cierre.
-- Que el reloj tenga el permiso para instalar apps y acepte la actualización en silencio.
 
 ## Cómo se publica una versión
 
@@ -47,6 +47,8 @@
 - Instalar por depuración inalámbrica (ADB) no pide la verificación de desarrolladores de Google.
 - Compose 1.13 obliga a compilar contra Android 37.1 o más nuevo. Se usa 37.2.
 - La conexión del reloj usa el puerto que muestra Depuración inalámbrica, no el 5555.
-- Una app puede actualizarse a sí misma sin preguntar si tiene permiso para instalar apps, declara `UPDATE_PACKAGES_WITHOUT_USER_ACTION` y apunta a un Android reciente. La documentación no dice nada de relojes.
+- Una app puede actualizarse a sí misma sin preguntar si tiene permiso para instalar apps, declara `UPDATE_PACKAGES_WITHOUT_USER_ACTION` y apunta a un Android reciente. La documentación no dice nada de relojes, pero en el Pixel Watch 3 funciona.
 - Google va a extender en 2027 la verificación de desarrolladores a todas las apps. Instalar por ADB queda exento, pero la actualización sola podría dejar de andar. Hoy la documentación habla solo de teléfonos y tablets. Si llega al reloj, hay una cuenta gratuita para hasta 50 dispositivos.
-- En el Pixel Watch 3 con Wear OS 7.1, el pedido de Android para abrir "Instalar apps desconocidas" (`ACTION_MANAGE_UNKNOWN_APP_SOURCES`) lleva a los ajustes generales. El permiso se da por ADB con `appops`; falta confirmarlo en el reloj. Si anda, hay que cambiar lo que hace el botón **Actualizar sola**, que así no sirve.
+- En el Pixel Watch 3 con Wear OS 7.1, el pedido de Android para abrir "Instalar apps desconocidas" (`ACTION_MANAGE_UNKNOWN_APP_SOURCES`) lleva a los ajustes generales. El permiso se da una vez por ADB con `appops`, desde GeminiMan, y se conserva al actualizar.
+- **Confirmado en el reloj:** la 0.1.0 se actualizó sola a la 0.1.1, sin Play Store y sin instalar a mano.
+- El reloj puede tener activado el texto en negrita, que ensancha las letras. Hay capturas con letra gruesa para controlarlo.

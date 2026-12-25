@@ -36,6 +36,7 @@ class AppVidasTest {
     private val almacen = AlmacenEnMemoria()
     private val ambiente = AmbienteDePrueba()
     private var tics = 0
+    private var seActualizaSola = true
     private lateinit var control: ControlDePartida
 
     private fun abrir(partida: Partida? = null) {
@@ -44,7 +45,7 @@ class AppVidasTest {
             val alcance = rememberCoroutineScope()
             control = remember { ControlDePartida(almacen, alcance) }
             CompositionLocalProvider(LocalAmbientModeManager provides ambiente) {
-                AppVidas(control, { tics++ }, version = "0.1.0", alActivarActualizacion = null)
+                AppVidas(control, { tics++ }, version = "0.1.0", seActualizaSola = seActualizaSola)
             }
         }
     }
@@ -106,6 +107,17 @@ class AppVidasTest {
         volver()
         girar(48f)
         assertEquals(41, control.vida)
+    }
+
+    @Test
+    fun `sin permiso explica como activar la actualizacion y se puede volver`() {
+        seActualizaSola = false
+        abrir()
+        compose.onNodeWithText("Actualizar sola").performClick()
+        seVe("El permiso se da desde el teléfono, con los pasos de la guía")
+        volver()
+        assertFalse(compose.activity.isFinishing)
+        seVe("Commander")
     }
 
     @Test

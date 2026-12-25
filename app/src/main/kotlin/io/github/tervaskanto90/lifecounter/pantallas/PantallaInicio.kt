@@ -17,7 +17,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.wear.compose.material3.AlertDialogContent
+import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Text
 import io.github.tervaskanto90.lifecounter.R
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
@@ -26,13 +29,14 @@ import io.github.tervaskanto90.lifecounter.reglas.Configuracion
 @Composable
 internal fun PantallaInicio(
     version: String,
-    alActivarActualizacion: (() -> Unit)?,
+    seActualizaSola: Boolean,
+    alVerPermiso: () -> Unit,
     alEmpezar: (Int) -> Unit,
     alPedirOtroNumero: () -> Unit,
 ) {
     PantallaRedonda(Modifier.background(Color.Black)) { lado ->
         val arriba = Modifier.align(Alignment.TopCenter).padding(top = lado * 0.07f)
-        if (alActivarActualizacion == null) {
+        if (seActualizaSola) {
             Text(
                 text = stringResource(R.string.nombre_y_version, version),
                 modifier = arriba.padding(vertical = lado * 0.06f),
@@ -44,7 +48,7 @@ internal fun PantallaInicio(
                 text = stringResource(R.string.actualizar_sola),
                 modifier = arriba
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = alActivarActualizacion)
+                    .clickable(role = Role.Button, onClick = alVerPermiso)
                     .padding(horizontal = lado * 0.05f, vertical = lado * 0.06f),
                 color = ColorJugador1,
                 fontSize = (lado * 0.08f).comoLetra(),
@@ -52,7 +56,7 @@ internal fun PantallaInicio(
         }
         Row(
             modifier = Modifier.align(Alignment.Center),
-            horizontalArrangement = Arrangement.spacedBy(lado * 0.04f),
+            horizontalArrangement = Arrangement.spacedBy(lado * 0.02f),
         ) {
             Formato(Configuracion.VIDA_COMMANDER, stringResource(R.string.commander), lado, alEmpezar)
             Formato(Configuracion.VIDA_CLASICA, stringResource(R.string.clasica), lado, alEmpezar)
@@ -75,7 +79,7 @@ internal fun PantallaInicio(
 private fun Formato(vida: Int, nombre: String, lado: Dp, alEmpezar: (Int) -> Unit) {
     Column(
         modifier = Modifier
-            .size(width = lado * 0.42f, height = lado * 0.36f)
+            .size(width = lado * 0.43f, height = lado * 0.36f)
             .clip(RoundedCornerShape(lado * 0.12f))
             .background(FondoBoton)
             .clickable(role = Role.Button) { alEmpezar(vida) },
@@ -88,6 +92,17 @@ private fun Formato(vida: Int, nombre: String, lado: Dp, alEmpezar: (Int) -> Uni
             fontSize = (lado * 0.18f).comoLetra(),
             fontWeight = FontWeight.Bold,
         )
-        Text(text = nombre, color = Color.White, fontSize = (lado * 0.062f).comoLetra(), maxLines = 1)
+        Text(text = nombre, color = Color.White, fontSize = (lado * 0.058f).comoLetra(), maxLines = 1)
     }
+}
+
+/** El reloj no tiene una pantalla para dar este permiso, así que se explica dónde se da. */
+@Composable
+internal fun PantallaPermiso(alVolver: () -> Unit) {
+    AlertDialogContent(
+        edgeButton = { AlertDialogDefaults.EdgeButton(onClick = alVolver) },
+        title = { Text(stringResource(R.string.actualizar_sola)) },
+        text = { Text(stringResource(R.string.como_dar_permiso), textAlign = TextAlign.Center) },
+        modifier = Modifier.background(Color.Black),
+    )
 }

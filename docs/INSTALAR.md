@@ -33,7 +33,7 @@ No desinstales la versión anterior: la nueva va encima y así no se pierde la p
 
 ## Que se actualice sola (desde la 0.1.0, una sola vez)
 
-El botón **Actualizar sola** del reloj abre los ajustes generales, porque el Pixel Watch 3 no lleva directo a ese permiso. Se da desde el teléfono:
+Hace falta un permiso que el Pixel Watch 3 no muestra en sus ajustes. Se da desde el teléfono:
 
 1. Conectá GeminiMan con el reloj, igual que para instalar.
 2. En GeminiMan, buscá la opción para ejecutar comandos (**ADB shell**), pegá esta línea y ejecutala:

@@ -2,11 +2,7 @@ package io.github.tervaskanto90.lifecounter
 
 import android.Manifest
 import android.app.Application
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.os.Bundle
-import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
@@ -16,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.wear.compose.foundation.LocalAmbientModeManager
@@ -57,7 +52,7 @@ class MainActivity : ComponentActivity() {
                     control = control,
                     vibracion = vibracion,
                     version = actualizador.versionInstalada,
-                    alActivarActualizacion = if (seActualizaSola) null else ::abrirPermisoDeActualizacion,
+                    seActualizaSola = seActualizaSola,
                 )
             }
         }
@@ -78,14 +73,6 @@ class MainActivity : ComponentActivity() {
         aLaVista = false
         modelo.control.confirmar()
         if (modelo.control.partida == null) BuscarActualizacion.alSalir(this)
-    }
-
-    private fun abrirPermisoDeActualizacion() {
-        try {
-            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:$packageName".toUri()))
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.sin_ajuste, Toast.LENGTH_LONG).show()
-        }
     }
 
     companion object {
