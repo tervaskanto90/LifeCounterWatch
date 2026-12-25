@@ -1,0 +1,172 @@
+package io.github.tervaskanto90.lifecounter
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performRotaryScrollInput
+import androidx.wear.compose.foundation.AmbientMode
+import androidx.wear.compose.foundation.LocalAmbientModeManager
+import io.github.tervaskanto90.lifecounter.pantallas.AppVidas
+import io.github.tervaskanto90.lifecounter.reglas.Configuracion
+import io.github.tervaskanto90.lifecounter.reglas.Partida
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w204dp-h204dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
+class AppVidasTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val almacen = AlmacenEnMemoria()
+    private val ambiente = AmbienteDePrueba()
+    private var tics = 0
+    private lateinit var control: ControlDePartida
+
+    private fun abrir(partida: Partida? = null) {
+        almacen.guardada = partida
+        compose.setContent {
+            val alcance = rememberCoroutineScope()
+            control = remember { ControlDePartida(almacen, alcance) }
+            CompositionLocalProvider(LocalAmbientModeManager provides ambiente) {
+                AppVidas(control, { tics++ }, version = "0.1.0", alActivarActualizacion = null)
+            }
+        }
+    }
+
+    private fun tocar(descripcion: String) = compose.onNodeWithContentDescription(descripcion).performClick()
+
+    @OptIn(ExperimentalTestApi::class)
+    private fun girar(pixeles: Float) = compose.onRoot().performRotaryScrollInput { rotateToScrollVertically(pixeles) }
+
+    private fun volver() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
+    private fun seVe(texto: String) = compose.onNodeWithText(texto).assertIsDisplayed()
+
+    @Test
+    fun `empieza Commander con 40`() {
+        abrir()
+        compose.onNodeWithText("Commander").performClick()
+        seVe("40")
+        assertEquals(40, almacen.guardada?.vida(0))
+    }
+
+    @Test
+    fun `empieza con un numero elegido con la corona y el toque`() {
+        abrir()
+        compose.onNodeWithText("Otro número").performClick()
+        girar(48f * 5)
+        tocar("Bajar uno")
+        seVe("34")
+        compose.onNodeWithText("Empezar").performClick()
+        assertEquals(34, almacen.guardada?.vida(0))
+    }
+
+    @Test
+    fun `tocar y girar cambian la vida, con un tic por vez, y se confirma solo`() {
+        abrir(Partida(Configuracion(40)))
+        compose.mainClock.autoAdvance = false
+        tocar("Restar una vida")
+        compose.mainClock.advanceTimeByFrame()
+        girar(-48f * 6)
+        compose.mainClock.advanceTimeByFrame()
+        seVe("33")
+        seVe("−7")
+        assertEquals(2, tics)
+
+        compose.mainClock.advanceTimeBy(2000)
+        compose.onNodeWithText("−7").assertDoesNotExist()
+        seVe("33")
+        assertEquals(33, almacen.guardada?.vida(0))
+    }
+
+    @Test
+    fun `la corona sigue andando despues de volver del historial`() {
+        abrir(Partida(Configuracion(40)))
+        tocar("Historial y partida nueva")
+        seVe("Todavía no hay cambios")
+        volver()
+        girar(48f)
+        assertEquals(41, control.vida)
+    }
+
+    @Test
+    fun `deshacer sin nada para deshacer no toca la vida`() {
+        abrir(Partida(Configuracion(40)))
+        tocar("Deshacer")
+        assertEquals(40, control.vida)
+        assertEquals(0, tics)
+    }
+
+    @Test
+    fun `volver nunca cierra la app durante la partida`() {
+        abrir(Partida(Configuracion(40)))
+        volver()
+        assertFalse(compose.activity.isFinishing)
+        seVe("40")
+    }
+
+    @Test
+    fun `volver desde el inicio sin partida si cierra la app`() {
+        abrir()
+        volver()
+        assertTrue(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun `partida nueva pide confirmacion`() {
+        abrir(Partida(Configuracion(40)).cambiarVida(0, -7))
+        tocar("Historial y partida nueva")
+        compose.onNodeWithText("Partida nueva").performClick()
+        seVe("Se borra la partida actual")
+        assertEquals(33, almacen.guardada?.vida(0))
+        volver()
+        volver()
+        assertEquals(33, almacen.guardada?.vida(0))
+
+        tocar("Historial y partida nueva")
+        compose.onNodeWithText("Partida nueva").performClick()
+        compose.onNodeWithContentDescription("Confirm").performClick()
+        assertNull(almacen.guardada)
+        seVe("Commander")
+    }
+
+    @Test
+    fun `al bajar la muneca confirma y muestra solo la vida, tambien desde un menu`() {
+        abrir(Partida(Configuracion(40)))
+        compose.mainClock.autoAdvance = false
+        tocar("Restar una vida")
+        compose.mainClock.advanceTimeByFrame()
+        ambiente.currentAmbientMode = AmbientMode.Ambient(true, false)
+        compose.mainClock.advanceTimeBy(100)
+        seVe("39")
+        compose.onNodeWithContentDescription("Deshacer").assertDoesNotExist()
+        assertEquals(39, almacen.guardada?.vida(0))
+
+        compose.mainClock.autoAdvance = true
+        ambiente.currentAmbientMode = AmbientMode.Interactive
+        tocar("Historial y partida nueva")
+        ambiente.currentAmbientMode = AmbientMode.Ambient(true, false)
+        seVe("39")
+        ambiente.currentAmbientMode = AmbientMode.Interactive
+        compose.onNodeWithContentDescription("Deshacer").assertIsDisplayed()
+    }
+}

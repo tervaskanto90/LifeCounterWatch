@@ -35,7 +35,6 @@ android {
 
     buildFeatures {
         compose = true
-        buildConfig = true
     }
 
     testOptions {
@@ -44,13 +43,17 @@ android {
 }
 
 tasks.withType<Test>().configureEach {
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
     // Las capturas son parte del resultado: así vuelven también cuando Gradle reutiliza pruebas ya hechas.
     outputs.dir(layout.buildDirectory.dir("capturas")).withPropertyName("capturas")
 }
 
 dependencies {
+    implementation(project(":reglas"))
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core)
+    implementation(libs.androidx.wear.ongoing)
     implementation(libs.wear.compose.foundation)
     implementation(libs.wear.compose.material3)
 
@@ -58,6 +61,7 @@ dependencies {
 
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.coroutines.test)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)

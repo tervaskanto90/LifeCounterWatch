@@ -1,11 +1,23 @@
 package io.github.tervaskanto90.lifecounter
 
-import androidx.compose.ui.test.assertIsDisplayed
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.wear.compose.foundation.AmbientMode
+import androidx.wear.compose.foundation.LocalAmbientModeManager
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import io.github.tervaskanto90.lifecounter.pantallas.AppVidas
+import io.github.tervaskanto90.lifecounter.reglas.Configuracion
+import io.github.tervaskanto90.lifecounter.reglas.Partida
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,25 +35,94 @@ class CapturasTest(private val reloj: Reloj) {
     @get:Rule
     val compose = createComposeRule()
 
+    private lateinit var control: ControlDePartida
+
     @Test
-    fun numero() {
-        RuntimeEnvironment.setQualifiers(reloj.calificador)
-        compose.setContent {
-            PantallaNumero(numero = BuildConfig.VERSION_CODE, version = BuildConfig.VERSION_NAME)
+    fun inicio(): Unit = capturar("1-inicio")
+
+    @Test
+    fun inicioSinPermiso(): Unit = capturar("1-inicio-sin-permiso", alActivar = {})
+
+    @Test
+    fun otroNumero(): Unit = capturar("2-otro-numero") { compose.onNodeWithText("Otro número").performClick() }
+
+    @Test
+    fun partida(): Unit = capturar("3-partida", Partida(Configuracion(40)))
+
+    @Test
+    fun restando(): Unit = capturar("4-restando", Partida(Configuracion(40)).cambiarVida(0, 2)) {
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { control.cambiar(-7) }
+        compose.mainClock.advanceTimeBy(100)
+    }
+
+    @Test
+    fun tresCifras(): Unit = capturar("5-tres-cifras", Partida(Configuracion(40)).cambiarVida(0, 60)) {
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { control.cambiar(128) }
+        compose.mainClock.advanceTimeBy(100)
+    }
+
+    @Test
+    fun negativa(): Unit = capturar("6-negativa", Partida(Configuracion(40)).cambiarVida(0, -52))
+
+    @Test
+    fun historial(): Unit = capturar(
+        "7-historial",
+        Partida(Configuracion(40)).cambiarVida(0, -3).cambiarVida(0, 5).cambiarVida(0, -12),
+    ) { compose.onNodeWithContentDescription("Historial y partida nueva").performClick() }
+
+    @Test
+    fun confirmar(): Unit = capturar("8-confirmar", Partida(Configuracion(40))) {
+        compose.onNodeWithContentDescription("Historial y partida nueva").performClick()
+        compose.onNodeWithText("Partida nueva").performClick()
+    }
+
+    @Test
+    fun bajoConsumo() {
+        capturar("9-bajo-consumo", Partida(Configuracion(188)), AmbientMode.Ambient(true, false))
+        val imagen = BitmapFactory.decodeFile(archivo("9-bajo-consumo"))
+        val prendidos = (0 until imagen.width).sumOf { x ->
+            (0 until imagen.height).count { y ->
+                val punto = imagen.getPixel(x, y)
+                // Las esquinas, fuera del círculo, son transparentes o blancas: no cuentan.
+                val dx = x - imagen.width / 2f
+                val dy = y - imagen.height / 2f
+                dx * dx + dy * dy < imagen.width * imagen.width / 4f * 0.95f && Color.red(punto) > 0
+            }
         }
-        compose.onNodeWithText(BuildConfig.VERSION_CODE.toString()).assertIsDisplayed()
-        capturar("numero")
+        val porcentaje = 100.0 * prendidos / (imagen.width * imagen.height)
+        assertTrue("Prendido: $porcentaje %", porcentaje < 15)
     }
 
     @OptIn(ExperimentalRoborazziApi::class)
-    private fun capturar(pantalla: String) {
+    private fun capturar(
+        pantalla: String,
+        partida: Partida? = null,
+        modo: AmbientMode = AmbientMode.Interactive,
+        alActivar: (() -> Unit)? = null,
+        antes: () -> Unit = {},
+    ) {
+        RuntimeEnvironment.setQualifiers(reloj.calificador)
+        compose.setContent {
+            val alcance = rememberCoroutineScope()
+            control = remember { ControlDePartida(AlmacenEnMemoria(partida), alcance) }
+            CompositionLocalProvider(LocalAmbientModeManager provides remember { AmbienteDePrueba(modo) }) {
+                AppVidas(control, vibracion = {}, version = "0.1.0", alActivarActualizacion = alActivar)
+            }
+        }
+        compose.waitForIdle()
+        antes()
+        if (compose.mainClock.autoAdvance) compose.waitForIdle()
         captureScreenRoboImage(
-            filePath = "build/capturas/$pantalla-${reloj.id}.png",
+            filePath = archivo(pantalla),
             roborazziOptions = RoborazziOptions(
                 recordOptions = RoborazziOptions.RecordOptions(applyDeviceCrop = true),
             ),
         )
     }
+
+    private fun archivo(pantalla: String) = "build/capturas/$pantalla-${reloj.id}.png"
 
     companion object {
         @JvmStatic

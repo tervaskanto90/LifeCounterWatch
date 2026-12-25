@@ -1,5 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vidas</string>
-    <string name="version">versión %1$s</string>
+    <string name="nombre_y_version">Vidas %1$s</string>
+    <string name="actualizar_sola">Actualizar sola</string>
+    <string name="version_nueva">Hay una versión nueva</string>
+    <string name="toca_para_instalar">Tocá para instalar</string>
+    <string name="sin_ajuste">El reloj no muestra ese ajuste</string>
+    <string name="commander">Commander</string>
+    <string name="clasica">Clásica</string>
+    <string name="otro_numero">Otro número</string>
+    <string name="vida_inicial">Vida inicial</string>
+    <string name="empezar">Empezar</string>
+    <string name="sumar">Sumar una vida</string>
+    <string name="restar">Restar una vida</string>
+    <string name="subir">Subir uno</string>
+    <string name="bajar">Bajar uno</string>
+    <string name="deshacer">Deshacer</string>
+    <string name="historial">Historial y partida nueva</string>
+    <string name="cambios">Cambios</string>
+    <string name="sin_cambios">Todavía no hay cambios</string>
+    <string name="partida_nueva">Partida nueva</string>
+    <string name="borrar_partida">Se borra la partida actual</string>
+    <string name="partida_en_curso">Partida en curso</string>
 </resources>

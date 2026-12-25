@@ -1,0 +1,89 @@
+package io.github.tervaskanto90.lifecounter.pantallas
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.AlertDialogContent
+import androidx.wear.compose.material3.AlertDialogDefaults
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.Text
+import io.github.tervaskanto90.lifecounter.R
+import io.github.tervaskanto90.lifecounter.reglas.Cambio
+
+/** Los últimos cambios, del más nuevo al más viejo, y la salida para empezar otra partida. */
+@Composable
+internal fun PantallaHistorial(historial: List<Cambio>, alPedirPartidaNueva: () -> Unit) {
+    val lista = rememberTransformingLazyColumnState()
+    ScreenScaffold(scrollState = lista, modifier = Modifier.background(Color.Black)) { margen ->
+        TransformingLazyColumn(state = lista, contentPadding = margen) {
+            item {
+                Button(
+                    onClick = alPedirPartidaNueva,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
+                    colors = ButtonDefaults.buttonColors(containerColor = FondoBoton, contentColor = Color.White),
+                ) {
+                    Text(stringResource(R.string.partida_nueva), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                }
+            }
+            item {
+                Text(
+                    text = stringResource(if (historial.isEmpty()) R.string.sin_cambios else R.string.cambios),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    color = ColorJugador1,
+                    fontSize = 16.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            items(historial.takeLast(CAMBIOS_VISIBLES).asReversed()) { cambio -> Renglon(cambio) }
+        }
+    }
+}
+
+@Composable
+private fun Renglon(cambio: Cambio) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(numeroConSigno(cambio.cantidad), color = ColorJugador1, fontSize = 22.sp, style = cifras())
+        Text(
+            text = numeroConSigno(cambio.vida, mostrarMas = false),
+            color = Color.White,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            style = cifras(),
+        )
+    }
+}
+
+@Composable
+internal fun PantallaConfirmar(alConfirmar: () -> Unit, alCancelar: () -> Unit) {
+    AlertDialogContent(
+        confirmButton = { AlertDialogDefaults.ConfirmButton(onClick = alConfirmar) },
+        dismissButton = { AlertDialogDefaults.DismissButton(onClick = alCancelar) },
+        title = { Text(stringResource(R.string.partida_nueva)) },
+        text = { Text(stringResource(R.string.borrar_partida), textAlign = TextAlign.Center) },
+        modifier = Modifier.background(Color.Black),
+    )
+}
+
+private const val CAMBIOS_VISIBLES = 30
