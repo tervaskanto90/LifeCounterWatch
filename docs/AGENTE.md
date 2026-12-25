@@ -9,7 +9,7 @@ Cada dos días mejora TerCounter y publica una versión, que llega sola al reloj
 3. Leé `docs/PROGRESO.md` (decisiones y trampas ya encontradas) y `docs/mejoras.md`.
 4. `scripts/preparar-nube.sh` y después `scripts/probar.sh`: la base tiene que dar bien antes de tocar nada.
 
-**Un Release cada dos días.** Si el último tiene menos de 36 horas, no publiques: terminá ahí, sin avisar.
+**Un Release cada dos días.** Si el último tiene menos de 26 horas, no publiques: terminá ahí, sin avisar.
 
 **Si la corrida anterior falló**, lo primero es arreglar eso. Es la mejora de esta vez.
 
