@@ -32,13 +32,15 @@ jobs:
       - id: version
         run: echo "version=$(sed -n 's/^vidas.versionName=//p' gradle.properties)" >> "$GITHUB_OUTPUT"
       - name: Pruebas, capturas y APK
-        run: ./gradlew recordRoborazziDebug assembleRelease --stacktrace
+        run: ./gradlew :reglas:test recordRoborazziDebug assembleRelease --stacktrace
       - name: Informe de pruebas
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: informe-pruebas
-          path: app/build/reports/
+          path: |
+            app/build/reports/
+            reglas/build/reports/
           if-no-files-found: ignore
       - name: Juntar lo que se publica
         run: |
