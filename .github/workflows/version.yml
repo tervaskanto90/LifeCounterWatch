@@ -1,0 +1,92 @@
+name: Versión
+
+# Compila y prueba en cada push. Si la versión de gradle.properties todavía no tiene Release,
+# firma el APK y lo publica.
+on:
+  push:
+    branches: [main, "claude/**"]
+
+concurrency:
+  group: version-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Instalar el SDK de Android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+      - id: version
+        run: echo "version=$(sed -n 's/^vidas.versionName=//p' gradle.properties)" >> "$GITHUB_OUTPUT"
+      - name: Pruebas, capturas y APK
+        run: ./gradlew recordRoborazziDebug assembleRelease --stacktrace
+      - name: Informe de pruebas
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-pruebas
+          path: app/build/reports/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: version
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/capturas/*.png
+          if-no-files-found: error
+
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.compilar.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: revisar
+        name: Ver si hay que publicar
+        env:
+          CLAVE_FIRMA: ${{ secrets.CLAVE_FIRMA }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "::notice::La versión $VERSION ya está publicada."
+          elif [ -z "$CLAVE_FIRMA" ]; then
+            echo "::notice::Falta el secreto CLAVE_FIRMA: no se publica."
+          else
+            echo "publicar=si" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.revisar.outputs.publicar == 'si'
+        uses: actions/download-artifact@v8
+        with:
+          name: version
+          path: salida
+      - if: steps.revisar.outputs.publicar == 'si'
+        name: Firmar
+        env:
+          CLAVE_FIRMA: ${{ secrets.CLAVE_FIRMA }}
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0" > /dev/null
+          firma/firmar.sh salida/outputs/apk/release/app-release-unsigned.apk "Vidas-$VERSION.apk"
+      - if: steps.revisar.outputs.publicar == 'si'
+        name: Publicar el Release
+        run: |
+          gh release create "v$VERSION" "Vidas-$VERSION.apk" salida/capturas/*.png \
+            --target "$GITHUB_SHA" \
+            --title "Vidas $VERSION" \
+            --notes-file "docs/releases/$VERSION.md"
