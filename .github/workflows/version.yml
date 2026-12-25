@@ -40,12 +40,15 @@ jobs:
           name: informe-pruebas
           path: app/build/reports/
           if-no-files-found: ignore
+      - name: Juntar lo que se publica
+        run: |
+          mkdir salida
+          cp app/build/outputs/apk/release/app-release-unsigned.apk salida/sin-firmar.apk
+          cp app/build/capturas/*.png salida/
       - uses: actions/upload-artifact@v7
         with:
           name: version
-          path: |
-            app/build/outputs/apk/release/app-release-unsigned.apk
-            app/build/capturas/*.png
+          path: salida/
           if-no-files-found: error
 
   publicar:
@@ -82,11 +85,11 @@ jobs:
           CLAVE_FIRMA: ${{ secrets.CLAVE_FIRMA }}
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0" > /dev/null
-          firma/firmar.sh salida/outputs/apk/release/app-release-unsigned.apk "Vidas-$VERSION.apk"
+          firma/firmar.sh salida/sin-firmar.apk "Vidas-$VERSION.apk"
       - if: steps.revisar.outputs.publicar == 'si'
         name: Publicar el Release
         run: |
-          gh release create "v$VERSION" "Vidas-$VERSION.apk" salida/capturas/*.png \
+          gh release create "v$VERSION" "Vidas-$VERSION.apk" salida/*.png \
             --target "$GITHUB_SHA" \
             --title "Vidas $VERSION" \
             --notes-file "docs/releases/$VERSION.md"
