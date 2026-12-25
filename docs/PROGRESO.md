@@ -56,6 +56,12 @@
 - Ícono nuevo: el aro de dos colores con una T.
 - Descubierto: los estilos de texto de Wear traen su propia letra, y `defaultFontFamily` no los cambia. Hay que copiar cada estilo.
 
+## El agente de mejoras
+
+- Cada dos días busca ideas en apps parecidas, hace una mejora y publica una versión. Sus reglas están en [AGENTE.md](AGENTE.md) y la lista de ideas en [mejoras.md](mejoras.md).
+- Trabaja en la rama `claude/agente-tercounter`.
+- `scripts/`: preparar una máquina nueva, probar todo y verificar un Release.
+
 ## Cómo se publica una versión
 
 1. Subir `vidas.versionName` y `vidas.versionCode` en `gradle.properties`.
