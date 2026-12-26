@@ -60,6 +60,12 @@
 
 - El inicio muestra si hay una versión nueva y la instala con un toque (`Novedades.kt`).
 
+## Sin ícono al salir (0.5.2)
+
+- El aviso de "partida en curso" (Ongoing Activity) deja un ícono en la carátula. Ahora está solo mientras se usa la app: al salir se quita, y al volver a entrar reaparece. La partida queda guardada igual.
+- Si la app deja de verse porque se apagó la pantalla, el aviso se queda: sin él, el reloj volvería a la carátula en medio de la partida.
+- Descubierto: `MainActivity` no se puede abrir en Robolectric, porque `rememberAmbientModeManager` usa clases que solo están en el reloj. Lo que dependa de entrar y salir va en una función aparte, como `AvisoMientrasSeUsa`.
+
 ## El agente de mejoras
 
 - Cada dos días busca ideas en apps parecidas, hace una mejora y publica una versión. Sus reglas están en [AGENTE.md](AGENTE.md) y la lista de ideas en [mejoras.md](mejoras.md).

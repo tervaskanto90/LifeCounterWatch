@@ -7,13 +7,16 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.PowerManager
+import androidx.compose.runtime.Composable
 import androidx.core.app.NotificationCompat
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
 
 /**
  * Le dice al reloj que hay una partida en curso ("Ongoing Activity"). Con eso el sistema no vuelve
- * solo a la carátula, y si se sale a mano queda un acceso directo para volver.
+ * solo a la carátula. Pone un ícono en la carátula, así que se quita al salir de la app a mano.
  */
 class AvisoDePartida(private val contexto: Context) {
     private val avisos = contexto.getSystemService(NotificationManager::class.java)
@@ -53,10 +56,24 @@ class AvisoDePartida(private val contexto: Context) {
         avisos.notify(ID, aviso.build())
     }
 
+    /** Con la pantalla apagada no salió nadie: sin el aviso, el reloj volvería a la carátula. */
+    fun alDejarDeVerse() {
+        if (contexto.getSystemService(PowerManager::class.java).isInteractive) quitar()
+    }
+
     fun quitar() = avisos.cancel(ID)
 
     private companion object {
         const val CANAL = "partida"
         const val ID = 1
+    }
+}
+
+/** Pone el aviso mientras hay partida y la app está a la vista, y lo saca al salir. */
+@Composable
+fun AvisoMientrasSeUsa(aviso: AvisoDePartida, hayPartida: Boolean) {
+    LifecycleStartEffect(hayPartida) {
+        if (hayPartida) aviso.mostrar() else aviso.quitar()
+        onStopOrDispose { aviso.alDejarDeVerse() }
     }
 }

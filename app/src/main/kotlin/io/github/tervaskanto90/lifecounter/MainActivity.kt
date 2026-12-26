@@ -54,12 +54,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val hayPartida = control.partida != null
             LaunchedEffect(hayPartida) {
-                when {
-                    !hayPartida -> aviso.quitar()
-                    aviso.tienePermiso -> aviso.mostrar()
-                    else -> pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
+                if (hayPartida && !aviso.tienePermiso) pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
+            AvisoMientrasSeUsa(aviso, hayPartida)
             LifecycleStartEffect(hayPartida) {
                 if (!hayPartida) modelo.buscarNovedades()
                 onStopOrDispose {}

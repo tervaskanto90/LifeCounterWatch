@@ -24,3 +24,5 @@ La lista de la que sale cada versión del agente (reglas en [AGENTE.md](AGENTE.m
 ## Hechas
 
 (Cada una con fecha, versión y por qué)
+
+- **26/12/2026, 0.5.2. Sin ícono en la carátula al salir:** pedido de quien usa la app. Molestaba el resto del día.
