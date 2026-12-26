@@ -46,6 +46,7 @@ import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import io.github.tervaskanto90.lifecounter.Ajustes
+import io.github.tervaskanto90.lifecounter.Novedad
 import io.github.tervaskanto90.lifecounter.R
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
 
@@ -55,6 +56,8 @@ internal fun PantallaInicio(
     ajustes: Ajustes,
     version: String,
     seActualizaSola: Boolean,
+    novedad: Novedad?,
+    alActualizar: () -> Unit,
     alVerPermiso: () -> Unit,
     alEmpezar: (Int) -> Unit,
     alPedirOtroNumero: () -> Unit,
@@ -72,7 +75,13 @@ internal fun PantallaInicio(
                 verticalArrangement = Arrangement.spacedBy(lado * 0.03f),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                item { Titulo(version, seActualizaSola, lado, alVerPermiso) }
+                item {
+                    if (novedad == null) {
+                        Titulo(version, seActualizaSola, lado, alVerPermiso)
+                    } else {
+                        VersionNueva(novedad, lado, alActualizar)
+                    }
+                }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(lado * 0.02f)) {
                         Formato(Configuracion.VIDA_COMMANDER, stringResource(R.string.commander), lado, alEmpezar)
@@ -108,6 +117,28 @@ private fun Titulo(version: String, seActualizaSola: Boolean, lado: Dp, alVerPer
         color = if (seActualizaSola) Color.White else ColorPrincipal,
         fontSize = (lado * 0.105f).comoLetra(),
         fontWeight = FontWeight.Bold,
+    )
+}
+
+/** Ocupa el lugar del nombre: se ve apenas se abre la app y no corre lo demás de lugar. */
+@Composable
+private fun VersionNueva(novedad: Novedad, lado: Dp, alActualizar: () -> Unit) {
+    val instalando = novedad.estado == Novedad.Estado.Instalando
+    Text(
+        text = when (novedad.estado) {
+            Novedad.Estado.Disponible -> stringResource(R.string.actualizar_a, novedad.version)
+            Novedad.Estado.Instalando -> stringResource(R.string.actualizando)
+            Novedad.Estado.Fallo -> stringResource(R.string.no_se_pudo)
+        },
+        // Más abajo y más angosto que el nombre, para que el borde redondo no le coma las puntas.
+        modifier = Modifier
+            .padding(top = lado * 0.03f)
+            .then(if (instalando) Modifier else Modifier.boton(CircleShape, alActualizar).background(ColorPrincipal))
+            .padding(horizontal = lado * 0.04f, vertical = lado * 0.022f),
+        color = if (instalando) ColorPrincipal else Color.Black,
+        fontSize = (lado * 0.075f).comoLetra(),
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
     )
 }
 

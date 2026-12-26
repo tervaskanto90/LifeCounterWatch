@@ -53,6 +53,20 @@ class CapturasTest(private val reloj: Reloj) {
     fun inicioSinPermiso(): Unit = capturar("1-inicio-sin-permiso", seActualizaSola = false)
 
     @Test
+    fun inicioConVersionNueva(): Unit = capturar("1-inicio-version-nueva", novedad = Novedad("0.10.12"))
+
+    @Test
+    fun inicioActualizando(): Unit =
+        capturar("1-inicio-actualizando", novedad = Novedad("0.10.12", Novedad.Estado.Instalando))
+
+    @Test
+    fun inicioSinConexion(): Unit = capturar("1-inicio-fallo", novedad = Novedad("0.10.12", Novedad.Estado.Fallo))
+
+    @Test
+    fun versionNuevaConLetraGruesa(): Unit =
+        capturar("letra-gruesa-version-nueva", novedad = Novedad("0.10.12"), letraGruesa = true)
+
+    @Test
     fun permiso(): Unit = capturar("1-permiso", seActualizaSola = false) {
         compose.onNodeWithText("Actualizar sola").performClick()
     }
@@ -196,6 +210,7 @@ class CapturasTest(private val reloj: Reloj) {
         partida: Partida? = null,
         modo: AmbientMode = AmbientMode.Interactive,
         seActualizaSola: Boolean = true,
+        novedad: Novedad? = null,
         letraGruesa: Boolean = false,
         antes: () -> Unit = {},
     ) {
@@ -206,7 +221,7 @@ class CapturasTest(private val reloj: Reloj) {
             val alcance = rememberCoroutineScope()
             control = remember { ControlDePartida(AlmacenEnMemoria(partida), alcance) }
             CompositionLocalProvider(LocalAmbientModeManager provides remember { AmbienteDePrueba(modo) }) {
-                AppVidas(control, Ajustes(compose.activity), GiroscopioDePrueba(), VibracionDePrueba(), version = Actualizador(compose.activity).versionInstalada, seActualizaSola = seActualizaSola)
+                AppVidas(control, Ajustes(compose.activity), GiroscopioDePrueba(), VibracionDePrueba(), version = Actualizador(compose.activity).versionInstalada, seActualizaSola = seActualizaSola, novedad = novedad, alActualizar = {})
             }
         }
         compose.waitForIdle()

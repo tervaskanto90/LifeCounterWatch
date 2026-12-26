@@ -2,10 +2,14 @@ package io.github.tervaskanto90.lifecounter
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -45,6 +49,8 @@ class AppVidasTest {
     private val giroscopio = GiroscopioDePrueba()
     private val ajustes by lazy { Ajustes(compose.activity) }
     private var seActualizaSola = true
+    private var novedad: Novedad? by mutableStateOf(null)
+    private var actualizaciones = 0
     private lateinit var control: ControlDePartida
 
     private fun abrir(partida: Partida? = null) {
@@ -53,7 +59,7 @@ class AppVidasTest {
             val alcance = rememberCoroutineScope()
             control = remember { ControlDePartida(almacen, alcance) }
             CompositionLocalProvider(LocalAmbientModeManager provides ambiente) {
-                AppVidas(control, ajustes, giroscopio, vibracion, version = "0.1.0", seActualizaSola = seActualizaSola)
+                AppVidas(control, ajustes, giroscopio, vibracion, version = "0.1.0", seActualizaSola = seActualizaSola, novedad = novedad, alActualizar = { actualizaciones++ })
             }
         }
     }
@@ -115,6 +121,21 @@ class AppVidasTest {
         volver()
         girar(48f)
         assertEquals(41, control.partida?.vida(0))
+    }
+
+    @Test
+    fun `una version nueva se instala con un toque y no estorba para jugar`() {
+        abrir()
+        compose.runOnUiThread { novedad = Novedad("0.2.0") }
+        compose.onNodeWithText("Actualizar a 0.2.0").performClick()
+        assertEquals(1, actualizaciones)
+        compose.runOnUiThread { novedad = Novedad("0.2.0", Novedad.Estado.Instalando) }
+        compose.onNodeWithText("Actualizando…").assertHasNoClickAction()
+        compose.runOnUiThread { novedad = Novedad("0.2.0", Novedad.Estado.Fallo) }
+        compose.onNodeWithText("Falló, reintentar").performClick()
+        assertEquals(2, actualizaciones)
+        compose.onNodeWithText("Commander").performClick()
+        assertEquals(40, control.partida?.vida(0))
     }
 
     @Test

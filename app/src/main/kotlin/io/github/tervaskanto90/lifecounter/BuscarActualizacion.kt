@@ -61,9 +61,16 @@ class BuscarActualizacion : JobService() {
             )
         }
 
-        /** Al salir de la app sin una partida en curso. */
+        /**
+         * Al salir de la app sin una partida en curso. Va con prioridad porque, con la pantalla apagada,
+         * el reloj posterga lo demás. Si ya se usó toda la prioridad permitida, va sin ella.
+         */
         fun alSalir(contexto: Context) {
-            contexto.getSystemService(JobScheduler::class.java).schedule(pedido(contexto, AL_SALIR).build())
+            val agenda = contexto.getSystemService(JobScheduler::class.java)
+            val conPrioridad = pedido(contexto, AL_SALIR).setExpedited(true).build()
+            if (agenda.schedule(conPrioridad) != JobScheduler.RESULT_SUCCESS) {
+                agenda.schedule(pedido(contexto, AL_SALIR).build())
+            }
         }
 
         private fun pedido(contexto: Context, id: Int) =

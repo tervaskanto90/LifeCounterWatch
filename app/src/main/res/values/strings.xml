@@ -3,6 +3,9 @@
     <string name="app_name">TerCounter</string>
     <string name="nombre_y_version">TerCounter %1$s</string>
     <string name="actualizar_sola">Actualizar sola</string>
+    <string name="actualizar_a">Actualizar a %1$s</string>
+    <string name="actualizando">Actualizando…</string>
+    <string name="no_se_pudo">Falló, reintentar</string>
     <string name="version_nueva">Hay una versión nueva</string>
     <string name="toca_para_instalar">Tocá para instalar</string>
     <string name="como_dar_permiso">El permiso se da desde el teléfono, con los pasos de la guía</string>

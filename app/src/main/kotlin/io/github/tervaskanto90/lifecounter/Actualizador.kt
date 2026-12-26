@@ -32,10 +32,15 @@ class Actualizador(
      * [sePuede] antes de empezar y otra vez justo antes de instalar.
      */
     fun actualizar(sePuede: () -> Boolean): Boolean {
-        if (!tienePermiso || !sePuede()) return false
-        val publicada = leerPublicada(abrir(ULTIMA_VERSION).use { it.readBytes().decodeToString() })
-        if (publicada == null || !esMasNueva(publicada.nombre, versionInstalada)) return false
-        return instalar(publicada, sePuede)
+        if (!sePuede()) return false
+        return instalar(buscar() ?: return false, sePuede)
+    }
+
+    /** La última versión publicada, si es más nueva que esta y se puede instalar. */
+    fun buscar(): VersionPublicada? {
+        if (!tienePermiso) return null
+        return leerPublicada(abrir(ULTIMA_VERSION).use { it.readBytes().decodeToString() })
+            ?.takeIf { esMasNueva(it.nombre, versionInstalada) }
     }
 
     private fun instalar(version: VersionPublicada, sePuede: () -> Boolean): Boolean {

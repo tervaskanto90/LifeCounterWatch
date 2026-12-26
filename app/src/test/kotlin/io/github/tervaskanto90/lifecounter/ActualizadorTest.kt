@@ -3,11 +3,14 @@ package io.github.tervaskanto90.lifecounter
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
+import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageInstaller.SessionParams
 import java.io.IOException
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -109,6 +112,65 @@ class ActualizadorTest {
         )
         val aviso = app.getSystemService(NotificationManager::class.java).activeNotifications.single().notification
         assertEquals("confirmar", shadowOf(aviso.contentIntent).savedIntent.action)
+    }
+
+    @Test
+    fun `al salir busca con prioridad`() {
+        BuscarActualizacion.alSalir(app)
+        val pedido = app.getSystemService(JobScheduler::class.java).allPendingJobs.single()
+        assertTrue(pedido.isExpedited)
+        assertEquals(JobInfo.NETWORK_TYPE_ANY, pedido.networkType)
+    }
+
+    @Test
+    fun `el inicio muestra la version nueva y la instala`() = runTest {
+        val novedades = Novedades(actualizador("99.0.0"), StandardTestDispatcher(testScheduler))
+        novedades.buscar()
+        assertEquals(Novedad("99.0.0"), novedades.actual)
+        assertEquals(0, instalador.mySessions.size)
+        novedades.instalar { true }
+        assertEquals(Novedad("99.0.0", Novedad.Estado.Instalando), novedades.actual)
+        assertEquals(1, instalador.mySessions.size)
+    }
+
+    @Test
+    fun `si empieza una partida mientras baja no se instala y queda para despues`() = runTest {
+        val novedades = Novedades(actualizador("99.0.0"), StandardTestDispatcher(testScheduler))
+        novedades.buscar()
+        novedades.instalar { "https://ejemplo/apk" !in pedidos }
+        assertEquals(Novedad("99.0.0"), novedades.actual)
+        assertEquals(0, instalador.mySessions.size)
+    }
+
+    @Test
+    fun `si falla la descarga lo dice y se puede reintentar`() = runTest {
+        shadowOf(app.packageManager).setCanRequestPackageInstalls(true)
+        var hayConexion = true
+        val novedades = Novedades(
+            Actualizador(app) {
+                if (!hayConexion) throw IOException()
+                respuesta("99.0.0").byteInputStream()
+            },
+            StandardTestDispatcher(testScheduler),
+        )
+        novedades.buscar()
+        hayConexion = false
+        novedades.instalar { true }
+        assertEquals(Novedad.Estado.Fallo, novedades.actual?.estado)
+        novedades.buscar()
+        assertEquals(Novedad.Estado.Fallo, novedades.actual?.estado)
+        hayConexion = true
+        novedades.instalar { true }
+        assertEquals(Novedad.Estado.Instalando, novedades.actual?.estado)
+    }
+
+    @Test
+    fun `al dia o sin permiso el inicio no muestra nada`() = runTest {
+        for (actualizador in listOf(actualizador(Actualizador(app).versionInstalada), actualizador("99.0.0", permiso = false))) {
+            val novedades = Novedades(actualizador, StandardTestDispatcher(testScheduler))
+            novedades.buscar()
+            assertNull(novedades.actual)
+        }
     }
 
     @Test

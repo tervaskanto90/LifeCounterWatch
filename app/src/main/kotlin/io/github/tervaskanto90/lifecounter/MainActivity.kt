@@ -13,11 +13,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewModelScope
 import androidx.wear.compose.foundation.LocalAmbientModeManager
 import androidx.wear.compose.foundation.rememberAmbientModeManager
 import io.github.tervaskanto90.lifecounter.pantallas.AppVidas
 import java.io.File
+import kotlinx.coroutines.launch
 
 class ModeloDePartida(aplicacion: Application) : AndroidViewModel(aplicacion) {
     val control = ControlDePartida(
@@ -25,6 +27,15 @@ class ModeloDePartida(aplicacion: Application) : AndroidViewModel(aplicacion) {
         alcance = viewModelScope,
     )
     val ajustes = Ajustes(aplicacion)
+    val novedades = Novedades(Actualizador(aplicacion))
+
+    fun buscarNovedades() {
+        viewModelScope.launch { novedades.buscar() }
+    }
+
+    fun instalarNovedad() {
+        viewModelScope.launch { novedades.instalar(sePuede = { control.partida == null }) }
+    }
 }
 
 class MainActivity : ComponentActivity() {
@@ -49,6 +60,10 @@ class MainActivity : ComponentActivity() {
                     else -> pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
+            LifecycleStartEffect(hayPartida) {
+                if (!hayPartida) modelo.buscarNovedades()
+                onStopOrDispose {}
+            }
             CompositionLocalProvider(LocalAmbientModeManager provides rememberAmbientModeManager()) {
                 AppVidas(
                     control = control,
@@ -57,6 +72,8 @@ class MainActivity : ComponentActivity() {
                     vibracion = vibracion,
                     version = actualizador.versionInstalada,
                     seActualizaSola = seActualizaSola,
+                    novedad = modelo.novedades.actual,
+                    alActualizar = modelo::instalarNovedad,
                 )
             }
         }
@@ -80,7 +97,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        /** Mientras se ve la app no se instala nada, porque instalar la cierra. */
+        /** Mientras se ve la app no se instala nada sin que lo pidan, porque instalar la cierra. */
         @Volatile
         var aLaVista = false
             private set

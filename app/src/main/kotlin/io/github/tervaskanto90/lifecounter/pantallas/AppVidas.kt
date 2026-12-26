@@ -32,6 +32,7 @@ import androidx.wear.compose.material3.onehandedgesture.rememberOneHandedGesture
 import io.github.tervaskanto90.lifecounter.Ajustes
 import io.github.tervaskanto90.lifecounter.ControlDePartida
 import io.github.tervaskanto90.lifecounter.Giroscopio
+import io.github.tervaskanto90.lifecounter.Novedad
 import io.github.tervaskanto90.lifecounter.Vibracion
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
 import io.github.tervaskanto90.lifecounter.reglas.Contador
@@ -58,6 +59,8 @@ fun AppVidas(
     vibracion: Vibracion,
     version: String,
     seActualizaSola: Boolean,
+    novedad: Novedad?,
+    alActualizar: () -> Unit,
 ) {
     var lugar by rememberSaveable { mutableStateOf(Lugar.Principal) }
     val hayPartida = control.partida != null
@@ -98,6 +101,8 @@ fun AppVidas(
                             ajustes = ajustes,
                             version = version,
                             seActualizaSola = seActualizaSola,
+                            novedad = novedad,
+                            alActualizar = alActualizar,
                             alVerPermiso = { lugar = Lugar.Permiso },
                             alEmpezar = empezar,
                             alPedirOtroNumero = { lugar = Lugar.OtroNumero },

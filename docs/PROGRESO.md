@@ -56,6 +56,10 @@
 - Ícono nuevo: el aro de dos colores con una T.
 - Descubierto: los estilos de texto de Wear traen su propia letra, y `defaultFontFamily` no los cambia. Hay que copiar cada estilo.
 
+## Actualización a la vista (0.5.1)
+
+- El inicio muestra si hay una versión nueva y la instala con un toque (`Novedades.kt`).
+
 ## El agente de mejoras
 
 - Cada dos días busca ideas en apps parecidas, hace una mejora y publica una versión. Sus reglas están en [AGENTE.md](AGENTE.md) y la lista de ideas en [mejoras.md](mejoras.md).
@@ -77,7 +81,7 @@
 - **Capturas:** Roborazzi con Robolectric, como en los ejemplos oficiales de Google para Wear OS.
 - **App para instalar:** GeminiMan WearOS Manager, confirmada en el Pixel Watch 3 con Wear OS 7.1.
 - **Actualización sola:** la app consulta el último Release y se instala encima con el instalador de Android, sin Play Store ni servidor propio. Android exige la misma firma. Necesita que el repo siga siendo público: si pasa a privado, deja de encontrar versiones.
-- **Cuándo se actualiza:** una vez por día mientras carga, y al salir sin partida en curso. Nunca con la app a la vista, porque instalar la cierra. Jugar no usa internet.
+- **Cuándo se actualiza:** una vez por día mientras carga, y al salir sin partida en curso. El inicio también busca al abrirse y muestra **Actualizar a…**; con la app a la vista solo se instala si lo tocan, porque instalar la cierra. Jugar no usa internet.
 
 ## Lo que descubrimos
 
@@ -93,4 +97,6 @@
 - Google va a extender en 2027 la verificación de desarrolladores a todas las apps. Instalar por ADB queda exento, pero la actualización sola podría dejar de andar. Hoy la documentación habla solo de teléfonos y tablets. Si llega al reloj, hay una cuenta gratuita para hasta 50 dispositivos.
 - En el Pixel Watch 3 con Wear OS 7.1, el pedido de Android para abrir "Instalar apps desconocidas" (`ACTION_MANAGE_UNKNOWN_APP_SOURCES`) lleva a los ajustes generales. El permiso se da una vez por ADB con `appops`, desde GeminiMan, y se conserva al actualizar.
 - **Confirmado en el reloj:** la 0.1.0 se actualizó sola a la 0.1.1, sin Play Store y sin instalar a mano.
+- La 0.1.1 no se actualizó sola a tiempo: solo buscaba al salir del inicio o cargando, sin mostrar nada, y con la pantalla apagada el reloj posterga ese trabajo. Desde la 0.5.1 el inicio lo muestra y la búsqueda al salir tiene prioridad.
+- Para saber si el reloj ya bajó una versión se puede mirar el contador de descargas del APK en el Release. Hay que restar una de los robots y una por cada corrida de `scripts/verificar-version.sh`.
 - El reloj puede tener activado el texto en negrita, que ensancha las letras. Hay capturas con letra gruesa para controlarlo.
