@@ -51,15 +51,16 @@ class AppVidasTest {
     private var seActualizaSola = true
     private var novedad: Novedad? by mutableStateOf(null)
     private var actualizaciones = 0
+    private val azar = AzarFijo(0)
     private lateinit var control: ControlDePartida
 
     private fun abrir(partida: Partida? = null) {
         almacen.guardada = partida
         compose.setContent {
             val alcance = rememberCoroutineScope()
-            control = remember { ControlDePartida(almacen, alcance) }
+            control = remember { ControlDePartida(almacen, alcance, azar = azar) }
             CompositionLocalProvider(LocalAmbientModeManager provides ambiente) {
-                AppVidas(control, ajustes, giroscopio, vibracion, version = "0.1.0", seActualizaSola = seActualizaSola, novedad = novedad, alActualizar = { actualizaciones++ })
+                AppVidas(control, ajustes, giroscopio, vibracion, version = "0.1.0", seActualizaSola = seActualizaSola, novedad = novedad, alActualizar = { actualizaciones++ }, azar = azar)
             }
         }
     }
@@ -225,6 +226,45 @@ class AppVidasTest {
         tocar("Elegir mi lado")
         tocar("Sumar uno")
         assertEquals(listOf(21, 16), listOf(0, 1).map { control.partida!!.vida(it) })
+    }
+
+    @Test
+    fun `de a dos dice quien empieza hasta el primer cambio`() {
+        azar.valor = 1
+        abrir()
+        compose.onNodeWithText("2 jugadores").performClick()
+        compose.onNodeWithText("Commander").performClick()
+        seVe("Empieza el rival")
+        assertEquals(listOf(40, 40), listOf(0, 1).map { control.partida!!.vida(it) })
+        tocar("Restar uno")
+        compose.waitForIdle()
+        compose.onNodeWithText("Empieza el rival").assertDoesNotExist()
+        assertEquals(39, control.partida?.vida(0))
+    }
+
+    @Test
+    fun `el dado y la moneda se tiran con un toque y no cambian la partida`() {
+        val partida = Partida(Configuracion.para(40, jugadores = 1)).cambiar(0, Contador.Vida, -4)
+        abrir(partida)
+        tocar("Menú de la partida")
+        compose.onNodeWithText("Dados").performClick()
+        azar.valor = 16
+        tocar("Dado de 20")
+        seVe("17")
+        tocar("Dado de 6")
+        seVe("5")
+        tocar("Moneda")
+        seVe("Cara")
+        azar.valor = 1
+        tocar("Moneda")
+        seVe("Ceca")
+        assertEquals(4, vibracion.tics)
+        assertEquals(partida, control.partida)
+
+        volver()
+        seVe("Partida nueva")
+        volver()
+        seVe("36")
     }
 
     @Test

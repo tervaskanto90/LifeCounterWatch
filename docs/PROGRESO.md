@@ -66,6 +66,13 @@
 - Si la app deja de verse porque se apagó la pantalla, el aviso se queda: sin él, el reloj volvería a la carátula en medio de la partida.
 - Descubierto: `MainActivity` no se puede abrir en Robolectric, porque `rememberAmbientModeManager` usa clases que solo están en el reloj. Lo que dependa de entrar y salir va en una función aparte, como `AvisoMientrasSeUsa`.
 
+## Quién empieza y dados (0.6.0)
+
+- Al empezar de a dos se sortea quién arranca y lo dice en el medio, sin sumar toques, hasta el primer cambio. No se guarda con la partida: si el reloj cierra la app antes de ese cambio, deja de decirlo.
+- En el menú, **Dados** tira un dado de 6, una moneda o uno de 20. No toca la partida.
+- Dados y Ajustes van lado a lado para que los últimos cambios se sigan viendo sin deslizar.
+- Descubierto: en la línea del medio, un texto más ancho que el lugar libre achica el botón del menú. "Empieza el rival" va con letra más chica por eso.
+
 ## El agente de mejoras
 
 - Cada dos días busca ideas en apps parecidas, hace una mejora y publica una versión. Sus reglas están en [AGENTE.md](AGENTE.md) y la lista de ideas en [mejoras.md](mejoras.md).

@@ -251,6 +251,7 @@ private fun BoxScope.LineaDelMedio(partida: Partida, control: ControlDePartida, 
                 control.acumulado != 0 -> QueDice.Acumulado
                 contador != Contador.Vida -> QueDice.Nombre
                 listOf(YO, RIVAL).any { partida.avisos(it).isNotEmpty() } -> QueDice.Aviso
+                control.diceQuienEmpieza -> QueDice.QuienEmpieza
                 else -> QueDice.Nada
             },
             acumulado = control.acumulado,
@@ -258,12 +259,19 @@ private fun BoxScope.LineaDelMedio(partida: Partida, control: ControlDePartida, 
             lado = lado,
             aviso = { Aviso(partida, listOf(control.jugador, YO + RIVAL - control.jugador), lado) },
             nombre = { Rotulo(nombreDe(contador, partida.configuracion), colorDe(contador), lado) },
+            quienEmpieza = {
+                control.sorteado?.let {
+                    val texto = stringResource(if (it == YO) R.string.empezas_vos else R.string.empieza_el_rival)
+                    // Un poco más chico: si no entra entre los botones, los corre.
+                    Rotulo(texto, colorDe(it), lado, medida = 0.08f)
+                }
+            },
         )
         BotonMenu(alVerMenu)
     }
 }
 
-private enum class QueDice { Nada, Acumulado, Aviso, Nombre }
+private enum class QueDice { Nada, Acumulado, Aviso, Nombre, QuienEmpieza }
 
 /** Lo que se está cargando aparece creciendo y, al confirmarse, cae hacia el número. */
 @Composable
@@ -274,6 +282,7 @@ private fun Cartel(
     lado: Dp,
     aviso: @Composable () -> Unit,
     nombre: @Composable () -> Unit,
+    quienEmpieza: @Composable () -> Unit = {},
 ) {
     AnimatedContent(
         targetState = cartel,
@@ -292,6 +301,7 @@ private fun Cartel(
             QueDice.Acumulado -> Acumulado(if (acumulado != 0) acumulado else ultimo.intValue, lado * 0.17f, color)
             QueDice.Aviso -> aviso()
             QueDice.Nombre -> nombre()
+            QueDice.QuienEmpieza -> quienEmpieza()
         }
     }
 }
@@ -315,12 +325,12 @@ private fun Aviso(partida: Partida, jugadores: List<Int>, lado: Dp, modifier: Mo
 }
 
 @Composable
-private fun Rotulo(texto: String, color: Color, lado: Dp, modifier: Modifier = Modifier) {
+private fun Rotulo(texto: String, color: Color, lado: Dp, modifier: Modifier = Modifier, medida: Float = 0.09f) {
     Text(
         text = texto,
         modifier = modifier,
         color = color,
-        fontSize = (lado * 0.09f).comoLetra(),
+        fontSize = (lado * medida).comoLetra(),
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,
     )

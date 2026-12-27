@@ -36,16 +36,18 @@ import io.github.tervaskanto90.lifecounter.Novedad
 import io.github.tervaskanto90.lifecounter.Vibracion
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
 import io.github.tervaskanto90.lifecounter.reglas.Contador
+import kotlin.random.Random
 
 /** Principal es la partida si hay una, y si no el inicio. */
-private enum class Lugar { Principal, OtroNumero, Permiso, Ajustes, Menu, Confirmar }
+private enum class Lugar { Principal, OtroNumero, Permiso, Ajustes, Menu, Confirmar, Suerte }
 
-private enum class Pantalla { BajoConsumo, Inicio, OtroNumero, Permiso, Partida, Menu, Confirmar, Ajustes }
+private enum class Pantalla { BajoConsumo, Inicio, OtroNumero, Permiso, Partida, Menu, Confirmar, Ajustes, Suerte }
 
 private fun pantallaPara(lugar: Lugar, hayPartida: Boolean): Pantalla = when (lugar) {
     Lugar.Ajustes -> Pantalla.Ajustes
     Lugar.Menu if hayPartida -> Pantalla.Menu
     Lugar.Confirmar if hayPartida -> Pantalla.Confirmar
+    Lugar.Suerte if hayPartida -> Pantalla.Suerte
     Lugar.OtroNumero if !hayPartida -> Pantalla.OtroNumero
     Lugar.Permiso if !hayPartida -> Pantalla.Permiso
     else -> if (hayPartida) Pantalla.Partida else Pantalla.Inicio
@@ -61,6 +63,7 @@ fun AppVidas(
     seActualizaSola: Boolean,
     novedad: Novedad?,
     alActualizar: () -> Unit,
+    azar: Random = Random.Default,
 ) {
     var lugar by rememberSaveable { mutableStateOf(Lugar.Principal) }
     val hayPartida = control.partida != null
@@ -78,7 +81,7 @@ fun AppVidas(
     // Durante la partida, "volver" (deslizar o girar la muñeca) nunca cierra la app: desde un menú
     // vuelve a la vida y desde la vida no hace nada. Para salir está la corona.
     BackHandler(enabled = hayPartida || lugar != Lugar.Principal) {
-        val vaAlMenu = hayPartida && (lugar == Lugar.Confirmar || lugar == Lugar.Ajustes)
+        val vaAlMenu = hayPartida && lugar in listOf(Lugar.Confirmar, Lugar.Ajustes, Lugar.Suerte)
         lugar = if (vaAlMenu) Lugar.Menu else Lugar.Principal
     }
 
@@ -126,9 +129,11 @@ fun AppVidas(
                             PantallaMenu(
                                 partida = partida,
                                 alPedirPartidaNueva = { lugar = Lugar.Confirmar },
+                                alVerSuerte = { lugar = Lugar.Suerte },
                                 alVerAjustes = { lugar = Lugar.Ajustes },
                             )
                         }
+                        Pantalla.Suerte -> PantallaSuerte(azar, vibracion)
                         Pantalla.Confirmar -> PantallaConfirmar(
                             alConfirmar = {
                                 control.terminar()

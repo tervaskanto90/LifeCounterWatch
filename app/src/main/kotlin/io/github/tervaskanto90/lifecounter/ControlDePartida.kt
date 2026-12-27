@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
 import io.github.tervaskanto90.lifecounter.reglas.Contador
 import io.github.tervaskanto90.lifecounter.reglas.Partida
+import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +27,7 @@ class ControlDePartida(
     private val almacen: Almacen,
     private val alcance: CoroutineScope,
     private val espera: Duration = 1500.milliseconds,
+    private val azar: Random = Random.Default,
 ) {
     /** Lo confirmado hasta ahora. null cuando todavía no empezó ninguna. */
     private var confirmada: Partida? by mutableStateOf(almacen.leer())
@@ -42,9 +44,19 @@ class ControlDePartida(
     /** Lo que se muestra: ya incluye el cambio que se está cargando. */
     val partida: Partida? by derivedStateOf { confirmada?.cambiar(jugador, contador, acumulado) }
 
+    /** A quién le tocó empezar. Con uno solo en el reloj no se sortea. No se guarda. */
+    var sorteado: Int? by mutableStateOf(null)
+        private set
+
+    /** Solo se dice hasta el primer cambio. */
+    val diceQuienEmpieza: Boolean get() = sorteado != null && partida?.eventos?.isEmpty() == true
+
     private var confirmacion: Job? = null
 
-    fun empezar(configuracion: Configuracion) = reemplazar(Partida(configuracion))
+    fun empezar(configuracion: Configuracion) {
+        reemplazar(Partida(configuracion))
+        if (configuracion.jugadores > 1) sorteado = azar.nextInt(configuracion.jugadores)
+    }
 
     fun terminar() = reemplazar(null)
 
@@ -95,6 +107,7 @@ class ControlDePartida(
     private fun reemplazar(nueva: Partida?) {
         confirmacion?.cancel()
         acumulado = 0
+        sorteado = null
         jugador = YO
         contador = Contador.Vida
         guardar(nueva)

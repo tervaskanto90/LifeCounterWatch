@@ -40,6 +40,14 @@
     </plurals>
     <string name="deshacer">Deshacer</string>
     <string name="menu">Menú de la partida</string>
+    <string name="dados">Dados</string>
+    <string name="dado_y_moneda">Dado y moneda</string>
+    <string name="dado_de">Dado de %1$d</string>
+    <string name="moneda">Moneda</string>
+    <string name="cara">Cara</string>
+    <string name="ceca">Ceca</string>
+    <string name="empezas_vos">Empezás vos</string>
+    <string name="empieza_el_rival">Empieza el rival</string>
     <string name="cambios">Cambios</string>
     <string name="sin_cambios">Todavía no hay cambios</string>
     <string name="partida_nueva">Partida nueva</string>

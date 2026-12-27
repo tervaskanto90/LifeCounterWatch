@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.AmbientModeManager
 import io.github.tervaskanto90.lifecounter.reglas.Partida
+import kotlin.random.Random
 import kotlinx.coroutines.awaitCancellation
 
 class AlmacenEnMemoria(var guardada: Partida? = null) : Almacen {
@@ -49,4 +50,9 @@ class GiroscopioDePrueba : Giroscopio {
             alMedir?.invoke(it, ahora)
         }
     }
+}
+
+/** Siempre sale lo mismo: [valor], contando desde cero y dando la vuelta si no hay tantas caras. */
+class AzarFijo(var valor: Int) : Random() {
+    override fun nextBits(bitCount: Int) = if (bitCount == 32) valor shl 1 else valor and ((1 shl bitCount) - 1)
 }

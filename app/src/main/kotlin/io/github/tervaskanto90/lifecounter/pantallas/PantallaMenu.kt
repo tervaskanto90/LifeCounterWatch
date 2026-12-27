@@ -30,9 +30,14 @@ import io.github.tervaskanto90.lifecounter.reglas.Contador
 import io.github.tervaskanto90.lifecounter.reglas.Partida
 import io.github.tervaskanto90.lifecounter.reglas.Renglon
 
-/** Empezar otra partida, los ajustes y los últimos cambios, del más nuevo al más viejo. */
+/** Empezar otra partida, el dado y la moneda, los ajustes y los últimos cambios, del más nuevo al más viejo. */
 @Composable
-internal fun PantallaMenu(partida: Partida, alPedirPartidaNueva: () -> Unit, alVerAjustes: () -> Unit) {
+internal fun PantallaMenu(
+    partida: Partida,
+    alPedirPartidaNueva: () -> Unit,
+    alVerSuerte: () -> Unit,
+    alVerAjustes: () -> Unit,
+) {
     val historial = partida.historial
     val lista = rememberTransformingLazyColumnState()
     ScreenScaffold(scrollState = lista, modifier = Modifier.background(Color.Black)) { margen ->
@@ -45,7 +50,13 @@ internal fun PantallaMenu(partida: Partida, alPedirPartidaNueva: () -> Unit, alV
                     modifier = Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
                 )
             }
-            item { BotonDeMenu(stringResource(R.string.ajustes), alVerAjustes) }
+            // Lado a lado, para que los cambios se sigan viendo sin deslizar.
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    BotonDeMenu(stringResource(R.string.dados), alVerSuerte, Modifier.weight(1f))
+                    BotonDeMenu(stringResource(R.string.ajustes), alVerAjustes, Modifier.weight(1f))
+                }
+            }
             item {
                 Text(
                     text = stringResource(if (historial.isEmpty()) R.string.sin_cambios else R.string.cambios),
@@ -67,7 +78,7 @@ private fun BotonDeMenu(texto: String, alTocar: () -> Unit, modifier: Modifier =
         modifier = modifier.fillMaxWidth(),
         colors = ButtonDefaults.buttonColors(containerColor = FondoBoton, contentColor = Color.White),
     ) {
-        Text(texto, Modifier.fillMaxWidth(), fontSize = 20.sp, textAlign = TextAlign.Center)
+        Text(texto, Modifier.fillMaxWidth(), fontSize = 20.sp, textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 

@@ -44,6 +44,7 @@ class CapturasTest(private val reloj: Reloj) {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    private val azar = AzarFijo(0)
     private lateinit var control: ControlDePartida
 
     @Test
@@ -122,6 +123,38 @@ class CapturasTest(private val reloj: Reloj) {
     @Test
     fun dosJugadores(): Unit = capturar("3-dos-jugadores", deADos)
 
+    private fun sortear(aQuien: Int): () -> Unit = {
+        azar.valor = aQuien
+        compose.runOnUiThread { control.empezar(Configuracion.para(40, jugadores = 2)) }
+    }
+
+    @Test
+    fun empezasVos(): Unit = capturar("3-empezas-vos", deADos, antes = sortear(0))
+
+    @Test
+    fun empiezaElRival(): Unit = capturar("3-empieza-el-rival", deADos, antes = sortear(1))
+
+    @Test
+    fun empiezaElRivalConLetraGruesa(): Unit =
+        capturar("letra-gruesa-empieza-el-rival", deADos, letraGruesa = true, antes = sortear(1))
+
+    private fun tirar(que: String?, sale: Int = 0): () -> Unit = {
+        azar.valor = sale - 1
+        compose.onNodeWithContentDescription("Menú de la partida").performClick()
+        compose.onNodeWithText("Dados").performClick()
+        if (que != null) compose.onNodeWithContentDescription(que).performClick()
+    }
+
+    @Test
+    fun dadoYMoneda(): Unit = capturar("8-suerte", mesa, antes = tirar(null))
+
+    @Test
+    fun dado(): Unit = capturar("8-suerte-dado", mesa, antes = tirar("Dado de 20", 20))
+
+    @Test
+    fun monedaConLetraGruesa(): Unit =
+        capturar("letra-gruesa-moneda", mesa, letraGruesa = true, antes = tirar("Moneda", 2))
+
     @Test
     fun dosJugadoresElRival(): Unit = capturar("4-dos-jugadores-rival", deADos) {
         compose.mainClock.autoAdvance = false
@@ -175,6 +208,11 @@ class CapturasTest(private val reloj: Reloj) {
     ) { compose.onNodeWithContentDescription("Menú de la partida").performClick() }
 
     @Test
+    fun historialConLetraGruesa(): Unit = capturar("letra-gruesa-historial", mesa, letraGruesa = true) {
+        compose.onNodeWithContentDescription("Menú de la partida").performClick()
+    }
+
+    @Test
     fun confirmar(): Unit = capturar("8-confirmar", Partida(Configuracion.para(40, jugadores = 1))) {
         compose.onNodeWithContentDescription("Menú de la partida").performClick()
         compose.onNodeWithText("Partida nueva").performClick()
@@ -219,9 +257,9 @@ class CapturasTest(private val reloj: Reloj) {
         if (letraGruesa) compose.activity.resources.configuration.fontWeightAdjustment = 300
         compose.setContent {
             val alcance = rememberCoroutineScope()
-            control = remember { ControlDePartida(AlmacenEnMemoria(partida), alcance) }
+            control = remember { ControlDePartida(AlmacenEnMemoria(partida), alcance, azar = azar) }
             CompositionLocalProvider(LocalAmbientModeManager provides remember { AmbienteDePrueba(modo) }) {
-                AppVidas(control, Ajustes(compose.activity), GiroscopioDePrueba(), VibracionDePrueba(), version = Actualizador(compose.activity).versionInstalada, seActualizaSola = seActualizaSola, novedad = novedad, alActualizar = {})
+                AppVidas(control, Ajustes(compose.activity), GiroscopioDePrueba(), VibracionDePrueba(), version = Actualizador(compose.activity).versionInstalada, seActualizaSola = seActualizaSola, novedad = novedad, alActualizar = {}, azar = azar)
             }
         }
         compose.waitForIdle()

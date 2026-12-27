@@ -110,4 +110,28 @@ class ControlDePartidaTest {
         control.empezar(Configuracion(20))
         assertEquals(0 to Contador.Vida, control.jugador to control.contador)
     }
+
+    @Test
+    fun `de a dos sortea quien empieza y deja de decirlo con el primer cambio`() = runTest {
+        for (aQuien in 0..1) {
+            val control = ControlDePartida(almacen, this, azar = AzarFijo(aQuien))
+            control.empezar(Configuracion.para(40, jugadores = 2))
+            assertEquals(aQuien, control.sorteado)
+            assertTrue(control.diceQuienEmpieza)
+            control.elegir(jugador = 1)
+            assertTrue("elegir un lado no es un cambio", control.diceQuienEmpieza)
+            control.cambiar(-1)
+            assertFalse(control.diceQuienEmpieza)
+            control.confirmar()
+            assertFalse(control.diceQuienEmpieza)
+        }
+    }
+
+    @Test
+    fun `con uno solo no se sortea`() = runTest {
+        val control = control().apply { empezar(Configuracion.para(40, jugadores = 2)) }
+        control.empezar(Configuracion.para(40, jugadores = 1))
+        assertNull(control.sorteado)
+        assertFalse(control.diceQuienEmpieza)
+    }
 }
