@@ -377,6 +377,13 @@ class CapturasTest(private val reloj: Reloj) {
     }
 
     @Test
+    fun sentirLaVida(): Unit = capturar("a-sentir-la-vida", mesa) {
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(600)
+    }
+
+    @Test
     fun ajustesAbajo(): Unit = capturar("letra-gruesa-ajustes-abajo", mesa, letraGruesa = true) {
         compose.onNodeWithContentDescription("Menú de la partida").performClick()
         compose.onNodeWithText("Ajustes").performClick()

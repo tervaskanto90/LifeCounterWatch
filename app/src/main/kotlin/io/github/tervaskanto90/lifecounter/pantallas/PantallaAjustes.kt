@@ -110,6 +110,20 @@ internal fun PantallaAjustes(ajustes: Ajustes, giroscopio: Giroscopio, vibracion
                 }
             }
             item {
+                Button(
+                    onClick = { vibracion.contar(VIDA_DE_PRUEBA) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = FondoBoton,
+                        contentColor = Color.White,
+                        secondaryContentColor = ColorPrincipal,
+                    ),
+                    secondaryLabel = { Text(stringResource(R.string.probar_sentir, VIDA_DE_PRUEBA)) },
+                ) {
+                    Text(stringResource(R.string.sentir_la_vida))
+                }
+            }
+            item {
                 Text(
                     text = stringResource(R.string.como_sentir_la_vida),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -121,6 +135,9 @@ internal fun PantallaAjustes(ajustes: Ajustes, giroscopio: Giroscopio, vibracion
         }
     }
 }
+
+/** Dos largas y tres cortas. */
+private const val VIDA_DE_PRUEBA = 23
 
 private val Sensibilidad.nombre: Int
     get() = when (this) {

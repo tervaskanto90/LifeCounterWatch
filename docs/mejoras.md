@@ -21,6 +21,7 @@ La lista de la que sale cada versión del agente (reglas en [AGENTE.md](AGENTE.m
 
 (Cada una con fecha, versión y por qué)
 
+- **28/12/2026, 0.7.1. Sentir la vida con un dedo quieto en el medio, y prueba en Ajustes:** en el reloj, los dos dedos de la 0.7.0 no funcionaron.
 - **28/12/2026, 0.7.0. Película, historial, latido, sentir la vida, dictado, color por mazo, de a cinco, impuesto, revancha y tiempo:** pedido de quien usa la app, todo junto en una versión.
 - **27/12/2026, 0.6.0. Quién empieza, dados y moneda:** era la primera de la lista. Se resuelve antes de cada partida y no suma toques. (Visto en Lotus y Dragon Counter)
 - **26/12/2026, 0.5.2. Sin ícono en la carátula al salir:** pedido de quien usa la app. Molestaba el resto del día.

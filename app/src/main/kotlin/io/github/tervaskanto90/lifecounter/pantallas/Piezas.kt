@@ -8,6 +8,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -30,11 +31,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButton
 import androidx.wear.compose.material3.IconButtonDefaults
@@ -97,18 +99,27 @@ internal fun Numero(
     )
 }
 
-/** Dos zonas grandes de toque: la izquierda resta y la derecha suma. Manteniendo apretado va de a cinco. */
+/**
+ * Dos zonas grandes de toque: la izquierda resta y la derecha suma. Manteniendo apretado va de a
+ * cinco, salvo que [alMantener] use el toque para otra cosa.
+ */
 @Composable
-internal fun ZonasMasMenos(color: Color, alCambiar: (Int) -> Unit) {
+internal fun ZonasMasMenos(color: Color, alMantener: () -> Boolean = { false }, alCambiar: (Int) -> Unit) {
     Row(Modifier.fillMaxSize()) {
-        Zona(stringResource(R.string.restar), color, aLaDerecha = false) { alCambiar(-it) }
-        Zona(stringResource(R.string.sumar), color, aLaDerecha = true) { alCambiar(it) }
+        Zona(stringResource(R.string.restar), color, aLaDerecha = false, alMantener) { alCambiar(-it) }
+        Zona(stringResource(R.string.sumar), color, aLaDerecha = true, alMantener) { alCambiar(it) }
     }
 }
 
 /** Al tocarla se enciende un destello desde el borde de ese lado. */
 @Composable
-private fun RowScope.Zona(descripcion: String, color: Color, aLaDerecha: Boolean, alTocar: (Int) -> Unit) {
+private fun RowScope.Zona(
+    descripcion: String,
+    color: Color,
+    aLaDerecha: Boolean,
+    alMantener: () -> Boolean,
+    alTocar: (Int) -> Unit,
+) {
     val toques = remember { MutableInteractionSource() }
     val apretado by toques.collectIsPressedAsState()
     val destello = remember { Animatable(0f) }
@@ -133,11 +144,13 @@ private fun RowScope.Zona(descripcion: String, color: Color, aLaDerecha: Boolean
                 // Ya vibra con cada cambio.
                 hapticFeedbackEnabled = false,
                 onLongClick = {
-                    alcance.launch {
-                        do {
-                            tocar(DE_A_MUCHOS)
-                            delay(REPITE_MS)
-                        } while (apretado)
+                    if (!alMantener()) {
+                        alcance.launch {
+                            do {
+                                tocar(DE_A_MUCHOS)
+                                delay(REPITE_MS)
+                            } while (apretado)
+                        }
                     }
                 },
                 onClick = { tocar(1) },
@@ -156,32 +169,20 @@ private fun RowScope.Zona(descripcion: String, color: Color, aLaDerecha: Boolean
 private const val DE_A_MUCHOS = 5
 private const val REPITE_MS = 600L
 
-/**
- * Con dos dedos o la mano apoyados un momento, avisa. Mientras tanto nadie más recibe el toque, así
- * que nunca cambia la vida ni la página.
- */
-internal fun Modifier.manoApoyada(alApoyar: () -> Unit): Modifier = pointerInput(alApoyar) {
-    awaitEachGesture {
-        do {
-            val apoyados = awaitPointerEvent(PointerEventPass.Initial).changes.count { it.pressed }
-            if (apoyados == 0) return@awaitEachGesture
-        } while (apoyados < 2)
-        currentEvent.changes.forEach { it.consume() }
-        if (withTimeoutOrNull(APOYADA_MS) { consumirHastaSoltar() } == null) {
-            alApoyar()
-            consumirHastaSoltar()
+/** Se acuerda de si el dedo cayó en el medio de la pantalla. No se queda con el toque. */
+internal class DondeToca {
+    var enElMedio = false
+        private set
+
+    val modificador = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val dedo = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            enElMedio = (dedo.position - size.toSize().center).getDistance() < size.width * RADIO_DEL_MEDIO
         }
     }
 }
 
-private suspend fun AwaitPointerEventScope.consumirHastaSoltar() {
-    do {
-        val evento = awaitPointerEvent(PointerEventPass.Initial)
-        evento.changes.forEach { it.consume() }
-    } while (evento.changes.any { it.pressed })
-}
-
-private const val APOYADA_MS = 300L
+private const val RADIO_DEL_MEDIO = 0.18f
 
 @Composable
 internal fun BoxScope.Signos(lado: Dp, color: Color, margen: Dp = lado * 0.075f) {

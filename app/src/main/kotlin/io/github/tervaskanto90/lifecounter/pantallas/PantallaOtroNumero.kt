@@ -30,7 +30,7 @@ internal fun PantallaOtroNumero(vibracion: Vibracion, alEmpezar: (Int) -> Unit) 
         numero = nuevo
     }
     PantallaRedonda(Modifier.background(Color.Black).corona(cambiar)) { lado ->
-        ZonasMasMenos(ColorPrincipal, cambiar)
+        ZonasMasMenos(ColorPrincipal, alCambiar = cambiar)
         Signos(lado, ColorPrincipal)
         Numero(numero, lado * 0.58f, Modifier.align(Alignment.Center).offset(y = lado * -0.03f))
         Text(

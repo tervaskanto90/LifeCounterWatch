@@ -106,10 +106,10 @@ class FinalDePartidaTest {
     @Test
     fun `la vida se cuenta con vibraciones`() {
         assertArrayEquals(
-            longArrayOf(0, 320, 200, 320, 200, 320, 200, 320, 550, 70, 200, 70),
+            longArrayOf(0, 320, 200, 320, 200, 320, 200, 320, 550, 100, 200, 100),
             golpecitos(42),
         )
-        assertArrayEquals(longArrayOf(0, 700, 550, 70), golpecitos(101))
+        assertArrayEquals(longArrayOf(0, 700, 550, 100), golpecitos(101))
         assertArrayEquals(longArrayOf(0, 320), golpecitos(10))
         assertArrayEquals(longArrayOf(0, 1200), golpecitos(0))
         assertArrayEquals(longArrayOf(0, 1200), golpecitos(-3))

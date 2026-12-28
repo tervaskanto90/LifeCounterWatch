@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performRotaryScrollInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
@@ -414,29 +415,48 @@ class AppVidasTest {
         assertEquals(30, almacen.guardada?.vida(0))
     }
 
+    /** Un dedo en el medio de la pantalla, corrido [dx] y [dy] píxeles. */
+    private fun apoyarEnElMedio(ms: Long, dx: Float = 0f, dy: Float = 0f) {
+        deslizar {
+            down(center + Offset(dx, dy))
+            advanceEventTime(ms)
+            up()
+        }
+        compose.waitForIdle()
+    }
+
     @Test
-    fun `con dos dedos apoyados vibra la vida y no cambia nada`() {
+    fun `con un dedo quieto en el medio vibra la vida y no cambia nada`() {
         val partida = Partida(Configuracion(42))
         abrir(partida)
-        fun apoyar(ms: Long) = deslizar {
-            down(0, center - Offset(60f, 0f))
-            down(1, center + Offset(60f, 0f))
-            advanceEventTime(ms)
-            move()
-            up(0)
-            up(1)
-        }
-        apoyar(100)
-        compose.waitForIdle()
-        assertEquals(emptyList<Int>(), vibracion.contados)
-        apoyar(900)
-        compose.waitForIdle()
-        assertEquals(listOf(42), vibracion.contados)
+        for (dx in listOf(-20f, 20f)) apoyarEnElMedio(900, dx)
+        assertEquals(listOf(42, 42), vibracion.contados)
         assertEquals(partida, control.partida)
         assertEquals(0, vibracion.tics)
 
-        tocar("Restar uno")
+        apoyarEnElMedio(50, dx = -20f)
         assertEquals(41, control.partida?.vida(0))
+        assertEquals(2, vibracion.contados.size)
+    }
+
+    @Test
+    fun `con dos jugadores vibra mi vida desde cualquier mitad y no cambia el lado elegido`() {
+        val partida = Partida(Configuracion.para(40, jugadores = 2)).cambiar(0, Contador.Vida, -7)
+        abrir(partida)
+        val elegido = control.jugador
+        for (dy in listOf(-20f, 20f)) apoyarEnElMedio(900, dy = dy)
+        assertEquals(listOf(33, 33), vibracion.contados)
+        assertEquals(partida, control.partida)
+        assertEquals(elegido, control.jugador)
+    }
+
+    @Test
+    fun `en ajustes se prueba como vibra la vida`() {
+        abrir(Partida(Configuracion(40)))
+        tocar("Menú de la partida")
+        tocarTexto("Ajustes")
+        compose.onNodeWithText("Sentir la vida").performScrollTo().performClick()
+        assertEquals(listOf(23), vibracion.contados)
     }
 
     @Test

@@ -89,6 +89,8 @@
     <string name="para_el_rival">Para el rival</string>
     <string name="no_entendi">No entendí</string>
     <string name="proba_decir">Probá con “menos siete” o “veneno dos”</string>
-    <string name="como_sentir_la_vida">Con dos dedos apoyados, el reloj vibra tu vida: largas son decenas y cortas, unidades</string>
+    <string name="sentir_la_vida">Sentir la vida</string>
+    <string name="probar_sentir">Tocá y vibra %1$d</string>
+    <string name="como_sentir_la_vida">Largas son decenas y cortas, unidades. En la partida, dejá un dedo quieto en el medio</string>
     <string name="partida_en_curso">Partida en curso</string>
 </resources>

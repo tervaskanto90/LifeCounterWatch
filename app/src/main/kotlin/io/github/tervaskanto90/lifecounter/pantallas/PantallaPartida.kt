@@ -2,6 +2,7 @@ package io.github.tervaskanto90.lifecounter.pantallas
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -11,7 +12,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -29,10 +30,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -90,19 +92,30 @@ internal fun PantallaPartida(
     val cambiar = { puntos: Int -> vibracion.acompanar(control.cambiar(puntos)) }
     val unoSolo = partida.configuracion.jugadores == 1
 
-    val vidaActual by rememberUpdatedState(partida.vida(YO))
-    val sentir = remember(vibracion) { { vibracion.contar(vidaActual) } }
+    val donde = remember { DondeToca() }
+    val luz = remember { Animatable(0f) }
+    // Con un dedo quieto en el medio, el reloj vibra mi vida. No cambia nada.
+    val sentir = {
+        if (donde.enElMedio) {
+            vibracion.contar(partida.vida(YO))
+            alcance.launch {
+                luz.snapTo(1f)
+                luz.animateTo(0f, tween(1200))
+            }
+        }
+        donde.enElMedio
+    }
 
-    PantallaRedonda(modifier.background(Color.Black).manoApoyada(sentir)) { lado ->
+    PantallaRedonda(modifier.background(Color.Black).then(donde.modificador).luzEnElMedio(ColorPrincipal) { luz.value }) { lado ->
         Aro(partida, control.contador, control.jugador)
         // La corona cambia números, no páginas: la recibe el contenido de la página a la vista.
         VerticalPager(state = paginas, rotaryScrollableBehavior = null) { pagina ->
             AnimatedPage(pageIndex = pagina, pagerState = paginas) {
                 Box(Modifier.corona(cambiar)) {
                     if (unoSolo) {
-                        UnJugador(partida, contadores[pagina], control, lado, cambiar)
+                        UnJugador(partida, contadores[pagina], control, lado, sentir, cambiar)
                     } else {
-                        DosJugadores(partida, contadores[pagina], control, lado, cambiar)
+                        DosJugadores(partida, contadores[pagina], control, lado, sentir, cambiar)
                     }
                 }
             }
@@ -119,17 +132,26 @@ internal fun PantallaPartida(
     }
 }
 
+/** Muestra que el reloj entendió el pedido, aunque la vibración no se sienta. */
+private fun Modifier.luzEnElMedio(color: Color, fuerza: () -> Float): Modifier = drawBehind {
+    if (fuerza() > 0f) {
+        val radio = size.minDimension * 0.45f
+        drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.6f * fuerza()), Color.Transparent), center, radio), radio)
+    }
+}
+
 @Composable
 private fun UnJugador(
     partida: Partida,
     contador: Contador,
     control: ControlDePartida,
     lado: Dp,
+    alMantener: () -> Boolean,
     alCambiar: (Int) -> Unit,
 ) {
     val esVida = contador == Contador.Vida
     Box(Modifier.fillMaxSize()) {
-        ZonasMasMenos(colorDe(contador), alCambiar)
+        ZonasMasMenos(colorDe(contador), alMantener, alCambiar)
         Signos(lado, colorDe(contador))
         Numero(
             numero = partida.valor(YO, contador),
@@ -180,6 +202,7 @@ private fun DosJugadores(
     contador: Contador,
     control: ControlDePartida,
     lado: Dp,
+    alMantener: () -> Boolean,
     alCambiar: (Int) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -191,6 +214,7 @@ private fun DosJugadores(
                 elegida = control.jugador == jugador,
                 lado = lado,
                 alElegir = { control.elegir(jugador = jugador) },
+                alMantener = alMantener,
                 alCambiar = alCambiar,
             )
         }
@@ -206,6 +230,7 @@ private fun Mitad(
     elegida: Boolean,
     lado: Dp,
     alElegir: () -> Unit,
+    alMantener: () -> Boolean,
     alCambiar: (Int) -> Unit,
 ) {
     val fuerza by animateFloatAsState(if (elegida) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 500f))
@@ -220,13 +245,18 @@ private fun Mitad(
                 } else {
                     Modifier
                         .semantics { contentDescription = descripcion }
-                        .clickable(role = Role.Button, onClick = alElegir)
+                        .combinedClickable(
+                            role = Role.Button,
+                            hapticFeedbackEnabled = false,
+                            onLongClick = { if (!alMantener()) alElegir() },
+                            onClick = alElegir,
+                        )
                 },
             ),
         contentAlignment = Alignment.Center,
     ) {
         if (elegida) {
-            ZonasMasMenos(colorDe(jugador), alCambiar)
+            ZonasMasMenos(colorDe(jugador), alMantener, alCambiar)
             Signos(lado, colorDe(jugador), margen = lado * 0.175f)
         }
         Numero(

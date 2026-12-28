@@ -81,7 +81,7 @@
 - **Impuesto:** es un contador más, una página arriba del veneno. No hace perder ni baja la vida.
 - **Hora de inicio:** renglón opcional `empezo` en el archivo de la partida. Las guardadas antes no lo tienen y se leen igual; ahí no se muestra el tiempo.
 - **Latido:** con un cuarto de la vida inicial o menos. Nunca en bajo consumo.
-- **Dos dedos apoyados** vibran la vida (`manoApoyada` en `Piezas.kt`). Se queda con el toque antes que las zonas, así que no cambia nada. Falta saber si en el reloj anda con la mano entera: tapar la pantalla puede apagarla.
+- **Sentir la vida** con dos dedos apoyados: en el reloj no funcionó. Se cambió en la 0.7.1.
 - **Dictar:** usa la pantalla de dictado del reloj, sin permiso nuevo para la app. Se pide que no use internet, pero el reloj puede mandar el audio a Google: por eso viene apagado y lo dice en Ajustes. Siempre se confirma con un toque.
 
 ## El agente de mejoras
@@ -124,3 +124,12 @@
 - La 0.1.1 no se actualizó sola a tiempo: solo buscaba al salir del inicio o cargando, sin mostrar nada, y con la pantalla apagada el reloj posterga ese trabajo. Desde la 0.5.1 el inicio lo muestra y la búsqueda al salir tiene prioridad.
 - Para saber si el reloj ya bajó una versión se puede mirar el contador de descargas del APK en el Release. Hay que restar una de los robots y una por cada corrida de `scripts/verificar-version.sh`.
 - El reloj puede tener activado el texto en negrita, que ensancha las letras. Hay capturas con letra gruesa para controlarlo.
+
+## Sentir la vida, de nuevo (0.7.1)
+
+- En el reloj, los dos dedos de la 0.7.0 no hicieron vibrar la vida. No se sabe si fallaba el gesto o la vibración, así que se cambiaron los dos.
+- Ahora es **un dedo quieto en el medio** (`DondeToca` en `Piezas.kt`). En los costados, mantener apretado sigue yendo de a cinco.
+- La vibración usa `USAGE_ACCESSIBILITY`: Android apaga las de uso "tocar" cuando está apagado el ajuste de vibrar al tocar. Ninguna de las dos vibra con el ahorro de batería. Las cortas pasaron de 70 a 100 ms.
+- Se enciende una luz detrás del número. Si hay luz y no vibra, el problema es la vibración; si no hay luz, es el gesto.
+- En Ajustes, **Sentir la vida** vibra 23 para probarlo sin gesto.
+- Falta saber si en la muñeca se siente y se cuenta bien.
