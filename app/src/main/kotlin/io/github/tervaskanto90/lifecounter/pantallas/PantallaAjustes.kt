@@ -32,7 +32,7 @@ import io.github.tervaskanto90.lifecounter.Sensibilidad
 import io.github.tervaskanto90.lifecounter.Vibracion
 import kotlinx.coroutines.delay
 
-/** El gesto de girar la muñeca: prenderlo, ajustarlo y probarlo ahí mismo. */
+/** El gesto de girar la muñeca, que se prueba ahí mismo, y el dictado. */
 @Composable
 internal fun PantallaAjustes(ajustes: Ajustes, giroscopio: Giroscopio, vibracion: Vibracion) {
     var giros by remember { mutableIntStateOf(0) }
@@ -98,6 +98,25 @@ internal fun PantallaAjustes(ajustes: Ajustes, giroscopio: Giroscopio, vibracion
                         textAlign = TextAlign.Center,
                     )
                 }
+            }
+            item {
+                SwitchButton(
+                    checked = ajustes.dictado,
+                    onCheckedChange = ajustes::usarDictado,
+                    modifier = Modifier.fillMaxWidth(),
+                    secondaryLabel = { Text(stringResource(R.string.audio_a_google), maxLines = 3) },
+                ) {
+                    Text(stringResource(R.string.dictar))
+                }
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.como_sentir_la_vida),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                    color = Color.LightGray,
+                    fontSize = 17.sp,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }

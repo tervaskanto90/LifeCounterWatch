@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.AlertDialogContent
@@ -30,10 +31,13 @@ import io.github.tervaskanto90.lifecounter.reglas.Contador
 import io.github.tervaskanto90.lifecounter.reglas.Partida
 import io.github.tervaskanto90.lifecounter.reglas.Renglon
 
-/** Empezar otra partida, el dado y la moneda, los ajustes y los últimos cambios, del más nuevo al más viejo. */
+/** Terminar o empezar otra, el dado, los ajustes y los últimos cambios, del más nuevo al más viejo. */
 @Composable
 internal fun PantallaMenu(
     partida: Partida,
+    ahora: Long,
+    alTerminar: () -> Unit,
+    alDictar: (() -> Unit)?,
     alPedirPartidaNueva: () -> Unit,
     alVerSuerte: () -> Unit,
     alVerAjustes: () -> Unit,
@@ -42,12 +46,26 @@ internal fun PantallaMenu(
     val lista = rememberTransformingLazyColumnState()
     ScreenScaffold(scrollState = lista, modifier = Modifier.background(Color.Black)) { margen ->
         TransformingLazyColumn(state = lista, contentPadding = margen) {
+            // Deja arriba el lugar justo para que el borde redondo no corte el primero.
+            val primero: @Composable TransformingLazyColumnItemScope.() -> Modifier =
+                { Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding) }
+            // Solo está si lo prendieron, y es lo más apurado del menú.
+            if (alDictar != null) item { BotonDeMenu(stringResource(R.string.dictar), alDictar, primero()) }
+            // Sin cambios no hay nada para contar.
+            if (historial.isNotEmpty()) {
+                item {
+                    BotonDeMenu(
+                        texto = stringResource(R.string.terminar),
+                        alTocar = alTerminar,
+                        modifier = if (alDictar == null) primero() else Modifier,
+                    )
+                }
+            }
             item {
                 BotonDeMenu(
                     texto = stringResource(R.string.partida_nueva),
                     alTocar = alPedirPartidaNueva,
-                    // Deja arriba el lugar justo para que el borde redondo no lo corte.
-                    modifier = Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
+                    modifier = if (historial.isEmpty() && alDictar == null) primero() else Modifier,
                 )
             }
             // Lado a lado, para que los cambios se sigan viendo sin deslizar.
@@ -58,8 +76,13 @@ internal fun PantallaMenu(
                 }
             }
             item {
+                val minutos = partida.minutos(ahora)
                 Text(
-                    text = stringResource(if (historial.isEmpty()) R.string.sin_cambios else R.string.cambios),
+                    text = when {
+                        historial.isEmpty() -> stringResource(R.string.sin_cambios)
+                        minutos == null -> stringResource(R.string.cambios)
+                        else -> stringResource(R.string.cambios_y_minutos, minutos)
+                    },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     color = ColorPrincipal,
                     fontSize = 18.sp,

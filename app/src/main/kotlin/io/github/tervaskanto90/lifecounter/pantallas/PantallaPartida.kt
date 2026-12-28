@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,7 +90,10 @@ internal fun PantallaPartida(
     val cambiar = { puntos: Int -> vibracion.acompanar(control.cambiar(puntos)) }
     val unoSolo = partida.configuracion.jugadores == 1
 
-    PantallaRedonda(modifier.background(Color.Black)) { lado ->
+    val vidaActual by rememberUpdatedState(partida.vida(YO))
+    val sentir = remember(vibracion) { { vibracion.contar(vidaActual) } }
+
+    PantallaRedonda(modifier.background(Color.Black).manoApoyada(sentir)) { lado ->
         Aro(partida, control.contador, control.jugador)
         // La corona cambia números, no páginas: la recibe el contenido de la página a la vista.
         VerticalPager(state = paginas, rotaryScrollableBehavior = null) { pagina ->
@@ -154,7 +158,11 @@ private fun UnJugador(
         if (!esVida) {
             // El daño de comandante baja la vida: conviene verla mientras se carga.
             Text(
-                text = stringResource(R.string.nombre_y_valor, stringResource(R.string.vida), partida.vida(YO).comoTexto()),
+                text = if (contador == Contador.Impuesto) {
+                    stringResource(R.string.cuesta_de_mas, partida.recargo(YO))
+                } else {
+                    stringResource(R.string.nombre_y_valor, stringResource(R.string.vida), partida.vida(YO).comoTexto())
+                },
                 modifier = Modifier.align(Alignment.Center).offset(y = lado * 0.215f),
                 color = if (partida.vida(YO) > 0) Color.LightGray else ColorAviso,
                 fontSize = (lado * 0.08f).comoLetra(),
@@ -258,7 +266,12 @@ private fun BoxScope.LineaDelMedio(partida: Partida, control: ControlDePartida, 
             color = colorDe(control.jugador),
             lado = lado,
             aviso = { Aviso(partida, listOf(control.jugador, YO + RIVAL - control.jugador), lado) },
-            nombre = { Rotulo(nombreDe(contador, partida.configuracion), colorDe(contador), lado) },
+            nombre = {
+                val nombre = nombreDe(contador, partida.configuracion)
+                val recargo = conSigno(partida.recargo(control.jugador))
+                val texto = if (contador == Contador.Impuesto) stringResource(R.string.nombre_y_valor, nombre, recargo) else nombre
+                Rotulo(texto, colorDe(contador), lado)
+            },
             quienEmpieza = {
                 control.sorteado?.let {
                     val texto = stringResource(if (it == YO) R.string.empezas_vos else R.string.empieza_el_rival)

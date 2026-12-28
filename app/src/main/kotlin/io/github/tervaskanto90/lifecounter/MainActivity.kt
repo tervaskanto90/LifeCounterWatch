@@ -27,6 +27,7 @@ class ModeloDePartida(aplicacion: Application) : AndroidViewModel(aplicacion) {
         alcance = viewModelScope,
     )
     val ajustes = Ajustes(aplicacion)
+    val historial = Historial(File(aplicacion.filesDir, "historial.txt"))
     val novedades = Novedades(Actualizador(aplicacion))
 
     fun buscarNovedades() {
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
     private val modelo: ModeloDePartida by viewModels()
     private val aviso by lazy { AvisoDePartida(this) }
     private val actualizador by lazy { Actualizador(this) }
+    private val oido = OidoDelReloj(this)
     private var seActualizaSola by mutableStateOf(true)
     private val pedirPermiso = registerForActivityResult(RequestPermission()) { aviso.mostrar() }
 
@@ -65,6 +67,8 @@ class MainActivity : ComponentActivity() {
                 AppVidas(
                     control = control,
                     ajustes = modelo.ajustes,
+                    historial = modelo.historial,
+                    oido = oido,
                     giroscopio = giroscopio,
                     vibracion = vibracion,
                     version = actualizador.versionInstalada,

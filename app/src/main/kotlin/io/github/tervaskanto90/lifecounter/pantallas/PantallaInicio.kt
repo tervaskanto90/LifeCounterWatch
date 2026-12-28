@@ -62,6 +62,8 @@ internal fun PantallaInicio(
     alEmpezar: (Int) -> Unit,
     alPedirOtroNumero: () -> Unit,
     alVerAjustes: () -> Unit,
+    alVerMazos: () -> Unit,
+    alVerHistorial: (() -> Unit)?,
 ) {
     val lista = rememberTransformingLazyColumnState()
     PantallaRedonda(Modifier.background(Color.Black)) { lado ->
@@ -90,6 +92,8 @@ internal fun PantallaInicio(
                 }
                 item { CuantosJuegan(ajustes, lado) }
                 item { Opcion(stringResource(R.string.otro_numero), lado, alPedirOtroNumero) }
+                item { Opcion(stringResource(R.string.mazo_y_color, stringResource(ajustes.tema.nombre)), lado, alVerMazos, ColorPrincipal) }
+                if (alVerHistorial != null) item { Opcion(stringResource(R.string.historial), lado, alVerHistorial) }
                 item { Opcion(stringResource(R.string.ajustes), lado, alVerAjustes) }
             }
         }
@@ -150,7 +154,7 @@ private fun RowScope.Formato(vida: Int, nombre: String, lado: Dp, alEmpezar: (In
             .weight(1f)
             .height(lado * 0.34f)
             .boton(forma) { alEmpezar(vida) }
-            .background(Brush.verticalGradient(listOf(FondoBoton, Color(0xFF081A1D))))
+            .background(Brush.verticalGradient(listOf(FondoBoton, FondoBoton.copy(alpha = 0.45f))))
             .border(1.5.dp, ColorPrincipal.copy(alpha = 0.55f), forma),
         contentAlignment = Alignment.Center,
     ) {
@@ -227,7 +231,7 @@ private fun RowScope.Jugadores(cantidad: Int, ajustes: Ajustes, lado: Dp) {
 }
 
 @Composable
-private fun Opcion(texto: String, lado: Dp, alTocar: () -> Unit) {
+private fun Opcion(texto: String, lado: Dp, alTocar: () -> Unit, color: Color = Color.White) {
     Text(
         text = texto,
         modifier = Modifier
@@ -235,7 +239,7 @@ private fun Opcion(texto: String, lado: Dp, alTocar: () -> Unit) {
             .boton(CircleShape, alTocar)
             .background(FondoBoton)
             .padding(vertical = lado * 0.05f),
-        color = Color.White,
+        color = color,
         fontSize = (lado * 0.095f).comoLetra(),
         fontWeight = FontWeight.SemiBold,
         textAlign = TextAlign.Center,

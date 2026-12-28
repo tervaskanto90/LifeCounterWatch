@@ -52,5 +52,43 @@
     <string name="sin_cambios">Todavía no hay cambios</string>
     <string name="partida_nueva">Partida nueva</string>
     <string name="borrar_partida">Se borra la partida actual</string>
+    <string name="impuesto">Impuesto</string>
+    <string name="cuesta_de_mas">Cuesta +%1$d</string>
+    <string name="cambios_y_minutos">Cambios · %1$d min</string>
+    <string name="terminar">Terminar</string>
+    <string name="gane">Gané</string>
+    <string name="perdi">Perdí</string>
+    <string name="revancha">Revancha</string>
+    <string name="listo">Listo</string>
+    <string name="golpe">Golpe %1$s</string>
+    <string name="se_dio_vuelta">Se dio vuelta</string>
+    <string name="minutos">%1$d min</string>
+    <string name="historial">Historial</string>
+    <string name="ganaste_tantas">Ganaste %1$d de %2$d</string>
+    <plurals name="racha_ganando">
+        <item quantity="one">Ganaste la última</item>
+        <item quantity="other">Ganaste las últimas %1$d</item>
+    </plurals>
+    <plurals name="racha_perdiendo">
+        <item quantity="one">Perdiste la última</item>
+        <item quantity="other">Perdiste las últimas %1$d</item>
+    </plurals>
+    <string name="por_mazo">Por mazo</string>
+    <string name="ganadas_de_jugadas">%1$d de %2$d</string>
+    <string name="ultimas">Últimas</string>
+    <string name="mazo_y_color">Mazo %1$s</string>
+    <string name="elegi_mazo">Un color por mazo</string>
+    <string name="mazo_cian">cian</string>
+    <string name="mazo_violeta">violeta</string>
+    <string name="mazo_rosa">rosa</string>
+    <string name="mazo_dorado">dorado</string>
+    <string name="mazo_azul">azul</string>
+    <string name="dictar">Dictar</string>
+    <string name="audio_a_google">El reloj puede mandar el audio a Google</string>
+    <string name="para_vos">Para vos</string>
+    <string name="para_el_rival">Para el rival</string>
+    <string name="no_entendi">No entendí</string>
+    <string name="proba_decir">Probá con “menos siete” o “veneno dos”</string>
+    <string name="como_sentir_la_vida">Con dos dedos apoyados, el reloj vibra tu vida: largas son decenas y cortas, unidades</string>
     <string name="partida_en_curso">Partida en curso</string>
 </resources>

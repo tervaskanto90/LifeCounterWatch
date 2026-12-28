@@ -2,8 +2,12 @@ package io.github.tervaskanto90.lifecounter.pantallas
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -11,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -24,6 +29,7 @@ import io.github.tervaskanto90.lifecounter.ControlDePartida.Companion.RIVAL
 import io.github.tervaskanto90.lifecounter.ControlDePartida.Companion.YO
 import io.github.tervaskanto90.lifecounter.reglas.Contador
 import io.github.tervaskanto90.lifecounter.reglas.Partida
+import kotlin.math.abs
 
 /** Un tramo del borde del reloj: dónde empieza y cuánto mide, en grados. [luz] es lo mismo para el resplandor. */
 private class Tramo(val desde: Float, val largo: Float, val luz: Pair<Float, Float>)
@@ -70,12 +76,35 @@ private fun TramoDelAro(
             }
         }
     }
+    val peligro = if (contador == Contador.Vida) partida.peligro(jugador) else 0f
+    if (peligro > 0f) Latido(tramo, peligro)
     Canvas(Modifier.fillMaxSize()) {
         if (alarma.value > 0f) resplandor(tramo, alarma.value)
         arco(tramo, 1f, pintura.value.copy(alpha = 0.18f))
         if (lleno.value > 0.004f) arco(tramo, lleno.value, pintura.value)
     }
 }
+
+/** Con poca vida el borde late como un corazón, más rápido cuanto menos queda. */
+@Composable
+private fun Latido(tramo: Tramo, peligro: Float) {
+    val periodo = (1500 - 900 * peligro).toInt()
+    // Con otra vida cambia el ritmo: hay que empezar la animación de nuevo.
+    key(periodo) {
+        val momento = rememberInfiniteTransition().animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(periodo, easing = LinearEasing)),
+        )
+        Canvas(Modifier.fillMaxSize()) {
+            val fuerza = maxOf(golpe(momento.value, 0.12f), 0.65f * golpe(momento.value, 0.38f))
+            if (fuerza > 0f) resplandor(tramo, fuerza * (0.45f + 0.35f * peligro))
+        }
+    }
+}
+
+/** Uno de los dos golpes del latido: vale 1 en [centro] y se apaga enseguida. */
+private fun golpe(momento: Float, centro: Float): Float = (1f - abs(momento - centro) / 0.12f).coerceAtLeast(0f)
 
 private fun DrawScope.arco(tramo: Tramo, parte: Float, color: Color) {
     val grosor = size.minDimension * 0.026f
@@ -107,6 +136,8 @@ internal fun Partida.avisa(jugador: Int, contador: Contador): Boolean {
 
 private fun Partida.proporcion(jugador: Int, contador: Contador): Float {
     val tope = when (contador) {
+        // No tiene un máximo ni hace perder: el aro queda vacío.
+        Contador.Impuesto -> return 0f
         Contador.Vida -> configuracion.vidaInicial
         Contador.Veneno -> Partida.VENENO_FATAL
         is Contador.Comandante -> Partida.COMANDANTE_FATAL

@@ -30,6 +30,10 @@ class VibracionDePrueba : Vibracion {
     override fun aviso() {
         avisos++
     }
+    val contados = mutableListOf<Int>()
+    override fun contar(numero: Int) {
+        contados += numero
+    }
 }
 
 class GiroscopioDePrueba : Giroscopio {
@@ -50,6 +54,11 @@ class GiroscopioDePrueba : Giroscopio {
             alMedir?.invoke(it, ahora)
         }
     }
+}
+
+/** Contesta enseguida [dice]. */
+class OidoDePrueba(var dice: String? = null) : Oido {
+    override fun escuchar(alTerminar: (String?) -> Unit) = alTerminar(dice)
 }
 
 /** Siempre sale lo mismo: [valor], contando desde cero y dando la vuelta si no hay tantas caras. */

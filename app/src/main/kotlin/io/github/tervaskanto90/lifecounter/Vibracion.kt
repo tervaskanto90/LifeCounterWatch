@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import io.github.tervaskanto90.lifecounter.reglas.golpecitos
 
 interface Vibracion {
     /** Acompaña cada punto. */
@@ -11,6 +12,9 @@ interface Vibracion {
 
     /** Un contador llegó al número con el que se pierde. */
     fun aviso()
+
+    /** Cuenta un número, para sentirlo sin mirar. */
+    fun contar(numero: Int)
 
     fun acompanar(efecto: Efecto) = when (efecto) {
         Efecto.Ninguno -> Unit
@@ -28,4 +32,7 @@ class VibracionDelReloj(contexto: Context) : Vibracion {
     override fun tic() = motor.vibrate(efectoTic, uso)
 
     override fun aviso() = motor.vibrate(efectoAviso, uso)
+
+    override fun contar(numero: Int) =
+        motor.vibrate(VibrationEffect.createWaveform(golpecitos(numero), -1), uso)
 }

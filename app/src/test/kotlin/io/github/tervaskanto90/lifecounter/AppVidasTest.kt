@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertHasNoClickAction
@@ -27,12 +28,15 @@ import io.github.tervaskanto90.lifecounter.pantallas.AppVidas
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
 import io.github.tervaskanto90.lifecounter.reglas.Contador
 import io.github.tervaskanto90.lifecounter.reglas.Partida
+import java.io.File
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -52,15 +56,22 @@ class AppVidasTest {
     private var novedad: Novedad? by mutableStateOf(null)
     private var actualizaciones = 0
     private val azar = AzarFijo(0)
+    private val oido = OidoDePrueba()
+    private var ahora = 1_000_000_000L
+    private val carpeta = TemporaryFolder().apply { create() }
+    private val historial by lazy { Historial(File(carpeta.root, "historial.txt")) { ahora } }
     private lateinit var control: ControlDePartida
+
+    @After
+    fun limpiar() = carpeta.delete()
 
     private fun abrir(partida: Partida? = null) {
         almacen.guardada = partida
         compose.setContent {
             val alcance = rememberCoroutineScope()
-            control = remember { ControlDePartida(almacen, alcance, azar = azar) }
+            control = remember { ControlDePartida(almacen, alcance, azar = azar, ahora = { ahora }) }
             CompositionLocalProvider(LocalAmbientModeManager provides ambiente) {
-                AppVidas(control, ajustes, giroscopio, vibracion, version = "0.1.0", seActualizaSola = seActualizaSola, novedad = novedad, alActualizar = { actualizaciones++ }, azar = azar)
+                AppVidas(control, ajustes, historial, oido, giroscopio, vibracion, version = "0.1.0", seActualizaSola = seActualizaSola, novedad = novedad, alActualizar = { actualizaciones++ }, azar = azar, ahora = { ahora })
             }
         }
     }
@@ -343,11 +354,11 @@ class AppVidasTest {
         ajustes.usarGestos(true)
         abrir(Partida(Configuracion.para(40, jugadores = 2)))
         control.cambiar(-3)
-        val vistos = List(3) {
+        val vistos = List(4) {
             girarLaMuneca()
             control.contador
         }
-        assertEquals(listOf(Contador.Comandante(0), Contador.Veneno, Contador.Vida), vistos)
+        assertEquals(listOf(Contador.Comandante(0), Contador.Impuesto, Contador.Veneno, Contador.Vida), vistos)
         assertEquals(Partida(Configuracion.para(40, jugadores = 2)).cambiar(0, Contador.Vida, -3), control.partida)
     }
 
@@ -384,5 +395,160 @@ class AppVidasTest {
 
         volver()
         seVe("Partida nueva")
+    }
+
+    private fun tocarTexto(texto: String) = compose.onNodeWithText(texto).performClick()
+
+    @Test
+    fun `manteniendo apretado va de a cinco y se repite`() {
+        abrir(Partida(Configuracion(40)))
+        compose.mainClock.autoAdvance = false
+        val restar = compose.onNodeWithContentDescription("Restar uno")
+        restar.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(700)
+        assertEquals(35, control.partida?.vida(0))
+        compose.mainClock.advanceTimeBy(600)
+        assertEquals(30, control.partida?.vida(0))
+        restar.performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(3000)
+        assertEquals(30, almacen.guardada?.vida(0))
+    }
+
+    @Test
+    fun `con dos dedos apoyados vibra la vida y no cambia nada`() {
+        val partida = Partida(Configuracion(42))
+        abrir(partida)
+        fun apoyar(ms: Long) = deslizar {
+            down(0, center - Offset(60f, 0f))
+            down(1, center + Offset(60f, 0f))
+            advanceEventTime(ms)
+            move()
+            up(0)
+            up(1)
+        }
+        apoyar(100)
+        compose.waitForIdle()
+        assertEquals(emptyList<Int>(), vibracion.contados)
+        apoyar(900)
+        compose.waitForIdle()
+        assertEquals(listOf(42), vibracion.contados)
+        assertEquals(partida, control.partida)
+        assertEquals(0, vibracion.tics)
+
+        tocar("Restar uno")
+        assertEquals(41, control.partida?.vida(0))
+    }
+
+    @Test
+    fun `terminar muestra la pelicula, anota el resultado y da revancha`() {
+        abrir(Partida(Configuracion(33), empezo = ahora - 35 * 60_000).cambiar(0, Contador.Vida, -7))
+        tocar("Menú de la partida")
+        tocarTexto("Terminar")
+        seVe("Golpe −7")
+        seVe("35 min")
+        tocarTexto("Gané")
+        assertEquals(26, almacen.guardada?.vida(0))
+        tocarTexto("Revancha")
+        seVe("33")
+        assertEquals(Partida(Configuracion(33), empezo = ahora), almacen.guardada)
+        assertEquals(listOf(true), historial.registros.map { it.gane })
+
+        tocar("Restar uno")
+        tocar("Menú de la partida")
+        tocarTexto("Terminar")
+        tocarTexto("Perdí")
+        tocarTexto("Listo")
+        seVe("Commander")
+        assertNull(almacen.guardada)
+        assertEquals(listOf(true, false), Historial(File(carpeta.root, "historial.txt")).registros.map { it.gane })
+    }
+
+    @Test
+    fun `volver desde la pelicula no termina la partida, y bajar la muneca no la cierra`() {
+        abrir(Partida(Configuracion(40)).cambiar(0, Contador.Vida, -7))
+        tocar("Menú de la partida")
+        tocarTexto("Terminar")
+        ambiente.currentAmbientMode = AmbientMode.Ambient(true, false)
+        seVe("33")
+        ambiente.currentAmbientMode = AmbientMode.Interactive
+        seVe("Golpe −7")
+        volver()
+        volver()
+        seVe("33")
+        assertEquals(emptyList<Boolean>(), historial.registros.map { it.gane })
+    }
+
+    @Test
+    fun `el historial aparece en el inicio cuando hay partidas`() {
+        abrir()
+        compose.onNodeWithText("Historial").assertDoesNotExist()
+        compose.runOnUiThread { historial.anotar(Partida(Configuracion(40)), gane = true, tema = Tema.Rosa) }
+        deslizar { swipeUp() }
+        tocarTexto("Historial")
+        seVe("Ganaste 1 de 1")
+        seVe("Ganaste la última")
+        volver()
+        assertFalse(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun `el color del mazo se elige en el inicio y queda recordado`() {
+        abrir()
+        deslizar { swipeUp() }
+        tocarTexto("Mazo cian")
+        tocarTexto("Mazo violeta")
+        assertEquals(Tema.Violeta, Ajustes(compose.activity).tema)
+        deslizar { swipeUp() }
+        compose.onNodeWithText("Mazo violeta").assertExists()
+    }
+
+    private fun dictar(frase: String?) {
+        oido.dice = frase
+        tocar("Menú de la partida")
+        tocarTexto("Dictar")
+    }
+
+    @Test
+    fun `lo dictado se muestra y solo cambia al confirmarlo`() {
+        ajustes.usarDictado(true)
+        abrir(Partida(Configuracion(40)))
+        dictar("menos siete")
+        seVe("Vida −7")
+        assertEquals(40, control.partida?.vida(0))
+        volver()
+        assertEquals(40, control.partida?.vida(0))
+
+        dictar("menos siete")
+        compose.onNodeWithContentDescription("Confirm").performClick()
+        seVe("33")
+        assertEquals(33, almacen.guardada?.vida(0))
+
+        dictar("qué calor")
+        seVe("No entendí")
+        volver()
+        dictar("el rival menos cinco")
+        seVe("No entendí")
+        volver()
+        dictar(null)
+        seVe("33")
+    }
+
+    @Test
+    fun `el dictado viene apagado`() {
+        abrir(Partida(Configuracion(40)))
+        tocar("Menú de la partida")
+        compose.onNodeWithText("Dictar").assertDoesNotExist()
+    }
+
+    @Test
+    fun `el impuesto dice cuanto cuesta de mas y no baja la vida`() {
+        abrir(Partida(Configuracion.para(40, jugadores = 1)))
+        deslizar { swipeDown() }
+        deslizar { swipeDown() }
+        seVe("Impuesto")
+        tocar("Sumar uno")
+        tocar("Sumar uno")
+        seVe("Cuesta +4")
+        assertEquals(40, control.partida?.vida(0))
     }
 }

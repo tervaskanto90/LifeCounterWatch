@@ -73,6 +73,17 @@
 - Dados y Ajustes van lado a lado para que los últimos cambios se sigan viendo sin deslizar.
 - Descubierto: en la línea del medio, un texto más ancho que el lugar libre achica el botón del menú. "Empieza el rival" va con letra más chica por eso.
 
+## Película, historial y compañía (0.7.0)
+
+- **Terminar**, en el menú cuando hay cambios, dibuja la vida alrededor del reloj (`PantallaFinal.kt`, cuentas en `Resumen.kt`). Ahí se anota si ganó y se pide revancha. **Partida nueva** sigue descartando sin anotar.
+- **Historial** (`historial.txt`): un renglón por partida, con la partida entera adentro. Un renglón roto no arrastra a los demás. Guarda las últimas 300, solo en el reloj.
+- **Mazo:** cinco juegos de colores (`Tema.kt`), que también separan el historial. El nombre queda guardado: no cambiarlo.
+- **Impuesto:** es un contador más, una página arriba del veneno. No hace perder ni baja la vida.
+- **Hora de inicio:** renglón opcional `empezo` en el archivo de la partida. Las guardadas antes no lo tienen y se leen igual; ahí no se muestra el tiempo.
+- **Latido:** con un cuarto de la vida inicial o menos. Nunca en bajo consumo.
+- **Dos dedos apoyados** vibran la vida (`manoApoyada` en `Piezas.kt`). Se queda con el toque antes que las zonas, así que no cambia nada. Falta saber si en el reloj anda con la mano entera: tapar la pantalla puede apagarla.
+- **Dictar:** usa la pantalla de dictado del reloj, sin permiso nuevo para la app. Se pide que no use internet, pero el reloj puede mandar el audio a Google: por eso viene apagado y lo dice en Ajustes. Siempre se confirma con un toque.
+
 ## El agente de mejoras
 
 - Cada dos días busca ideas en apps parecidas, hace una mejora y publica una versión. Sus reglas están en [AGENTE.md](AGENTE.md) y la lista de ideas en [mejoras.md](mejoras.md).

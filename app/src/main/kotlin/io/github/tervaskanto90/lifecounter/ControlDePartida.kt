@@ -28,6 +28,7 @@ class ControlDePartida(
     private val alcance: CoroutineScope,
     private val espera: Duration = 1500.milliseconds,
     private val azar: Random = Random.Default,
+    private val ahora: () -> Long = System::currentTimeMillis,
 ) {
     /** Lo confirmado hasta ahora. null cuando todavía no empezó ninguna. */
     private var confirmada: Partida? by mutableStateOf(almacen.leer())
@@ -54,7 +55,7 @@ class ControlDePartida(
     private var confirmacion: Job? = null
 
     fun empezar(configuracion: Configuracion) {
-        reemplazar(Partida(configuracion))
+        reemplazar(Partida(configuracion, empezo = ahora()))
         if (configuracion.jugadores > 1) sorteado = azar.nextInt(configuracion.jugadores)
     }
 
@@ -84,6 +85,17 @@ class ControlDePartida(
             avisosAntes.containsAll(avisos) -> Efecto.Punto
             else -> Efecto.Aviso
         }
+    }
+
+    /** Un cambio que ya viene confirmado, como el dictado. No mueve lo que está elegido. */
+    fun aplicar(jugador: Int, contador: Contador, cantidad: Int): Efecto {
+        confirmar()
+        val antes = confirmada ?: return Efecto.Ninguno
+        val puntos = antes.recortar(jugador, contador, cantidad)
+        if (puntos == 0) return Efecto.Ninguno
+        val despues = antes.cambiar(jugador, contador, puntos)
+        guardar(despues)
+        return if (antes.avisos(jugador).containsAll(despues.avisos(jugador))) Efecto.Punto else Efecto.Aviso
     }
 
     /** Pasa lo acumulado a la partida, sin esperar. */

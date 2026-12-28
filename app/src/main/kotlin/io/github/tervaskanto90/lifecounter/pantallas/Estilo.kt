@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -20,34 +21,40 @@ import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.Typography
 import io.github.tervaskanto90.lifecounter.ControlDePartida
 import io.github.tervaskanto90.lifecounter.R
+import io.github.tervaskanto90.lifecounter.Tema
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
 import io.github.tervaskanto90.lifecounter.reglas.Contador
 import kotlin.math.abs
 
-private val Cian = Color(0xFF4DD0E1)
-private val Naranja = Color(0xFFFFB74D)
-private val Verde = Color(0xFF9CCC65)
-private val DeComandantes = listOf(Naranja, Color(0xFFF48FB1), Color(0xFFB39DDB))
+/** Los colores elegidos. Los pone [AppVidas] para todas las pantallas. */
+internal val LocalTema = staticCompositionLocalOf { Tema.Cian }
 
-internal val ColorPrincipal = Cian
+private val Verde = Color(0xFF9CCC65)
+private val Gris = Color(0xFFCFD8DC)
+
+internal val ColorPrincipal: Color @Composable get() = LocalTema.current.mio
+internal val FondoBoton: Color @Composable get() = LocalTema.current.fondoDeBoton
 internal val ColorAviso = Color(0xFFFF5252)
-internal val FondoBoton = Color(0xFF143A40)
 internal val GrisBajoConsumo = Color(0xFFB0B0B0)
 
 /** Un color por jugador. */
-internal fun colorDe(jugador: Int): Color = if (jugador == ControlDePartida.YO) Cian else Naranja
+@Composable
+internal fun colorDe(jugador: Int): Color = LocalTema.current.run { if (jugador == ControlDePartida.YO) mio else rival }
 
 /** Cada contador tiene su color, para saber cuál es sin leer. */
+@Composable
 internal fun colorDe(contador: Contador): Color = when (contador) {
-    Contador.Vida -> Cian
+    Contador.Vida -> ColorPrincipal
     Contador.Veneno -> Verde
-    is Contador.Comandante -> DeComandantes[contador.rival % DeComandantes.size]
+    Contador.Impuesto -> Gris
+    is Contador.Comandante -> LocalTema.current.comandantes.let { it[contador.rival % it.size] }
 }
 
 @Composable
 internal fun nombreDe(contador: Contador, configuracion: Configuracion): String = when (contador) {
     Contador.Vida -> stringResource(R.string.vida)
     Contador.Veneno -> stringResource(R.string.veneno)
+    Contador.Impuesto -> stringResource(R.string.impuesto)
     is Contador.Comandante ->
         if (configuracion.rivales == 1) {
             stringResource(R.string.comandante)
@@ -90,10 +97,10 @@ internal val Letras = Typography().run {
 
 private fun TextStyle.conNuestraLetra() = copy(fontFamily = Letra, letterSpacing = 0.01.em)
 
-internal val Colores = ColorScheme(
-    primary = ColorPrincipal,
+internal fun coloresDe(tema: Tema) = ColorScheme(
+    primary = tema.mio,
     onPrimary = Color.Black,
-    primaryContainer = FondoBoton,
+    primaryContainer = tema.fondoDeBoton,
     onPrimaryContainer = Color.White,
     surfaceContainer = Color(0xFF2A2A2A),
     onSurface = Color.White,

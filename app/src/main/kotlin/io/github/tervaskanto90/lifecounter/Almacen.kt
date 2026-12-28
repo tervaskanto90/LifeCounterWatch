@@ -19,24 +19,25 @@ interface Almacen {
 }
 
 /** Un archivo chico en el reloj. Si se corta la batería mientras escribe, queda la versión anterior. */
-class AlmacenEnArchivo(archivo: File) : Almacen {
+class ArchivoDeTexto(archivo: File) {
     private val archivo = AtomicFile(archivo)
 
     /** Espera a que termine lo que se esté guardando: leer en el medio perdería el último cambio. */
-    override fun leer(): Partida? = runBlocking(turno) {
+    fun leer(): String? = runBlocking(turno) {
         try {
-            TextoDePartida.leer(archivo.readFully().decodeToString())
+            archivo.readFully().decodeToString()
         } catch (_: IOException) {
             null
         }
     }
 
-    override fun guardar(partida: Partida?) {
-        CoroutineScope(turno).launch { escribir(partida) }
+    /** Guarda lo que arme [texto], o borra el archivo si es null. */
+    fun guardar(texto: () -> String?) {
+        CoroutineScope(turno).launch { escribir(texto()) }
     }
 
-    private fun escribir(partida: Partida?) {
-        if (partida == null) {
+    private fun escribir(texto: String?) {
+        if (texto == null) {
             archivo.delete()
             return
         }
@@ -46,7 +47,7 @@ class AlmacenEnArchivo(archivo: File) : Almacen {
             return
         }
         try {
-            salida.write(TextoDePartida.escribir(partida).encodeToByteArray())
+            salida.write(texto.encodeToByteArray())
             archivo.finishWrite(salida)
         } catch (_: IOException) {
             archivo.failWrite(salida)
@@ -57,4 +58,12 @@ class AlmacenEnArchivo(archivo: File) : Almacen {
         /** De a uno por vez y en orden, para toda la app. Termina aunque se cierre la pantalla. */
         val turno = Dispatchers.IO.limitedParallelism(1)
     }
+}
+
+class AlmacenEnArchivo(archivo: File) : Almacen {
+    private val archivo = ArchivoDeTexto(archivo)
+
+    override fun leer(): Partida? = archivo.leer()?.let(TextoDePartida::leer)
+
+    override fun guardar(partida: Partida?) = archivo.guardar { partida?.let(TextoDePartida::escribir) }
 }

@@ -6,6 +6,9 @@ sealed interface Contador {
 
     data object Veneno : Contador
 
+    /** Cuántas veces se lanzó el comandante propio: cada una lo encarece. */
+    data object Impuesto : Contador
+
     /** Daño recibido del comandante de un rival. Cargarlo también baja la vida. */
     data class Comandante(val rival: Int) : Contador
 }
@@ -23,7 +26,8 @@ data class Configuracion(val vidaInicial: Int, val jugadores: Int = 1, val rival
 
     /** En el orden en que se recorren, con la vida cerca de todo lo demás. */
     val contadores: List<Contador>
-        get() = listOf(Contador.Veneno, Contador.Vida) + List(rivales) { Contador.Comandante(it) }
+        get() = listOfNotNull(Contador.Impuesto.takeIf { rivales > 0 }, Contador.Veneno, Contador.Vida) +
+            List(rivales) { Contador.Comandante(it) }
 
     companion object {
         const val VIDA_COMMANDER = 40
@@ -60,9 +64,14 @@ data class Renglon(val jugador: Int, val contador: Contador, val cantidad: Int, 
 
 /**
  * Una partida es su configuración más la lista de eventos. Todo lo demás se calcula a partir de
- * ahí. No se modifica: cada acción devuelve una partida nueva.
+ * ahí. No se modifica: cada acción devuelve una partida nueva. [empezo] es la hora de inicio, en
+ * milisegundos; las que se guardaron con versiones viejas no la tienen.
  */
-data class Partida(val configuracion: Configuracion, val eventos: List<Evento> = emptyList()) {
+data class Partida(
+    val configuracion: Configuracion,
+    val eventos: List<Evento> = emptyList(),
+    val empezo: Long? = null,
+) {
 
     /** Cambios que siguen en pie, del más viejo al más nuevo. */
     val historial: List<Renglon>
@@ -99,12 +108,27 @@ data class Partida(val configuracion: Configuracion, val eventos: List<Evento> =
 
     fun vida(jugador: Int): Int = valor(jugador, Contador.Vida)
 
+    /** Cuánto más cuesta lanzar el comandante la próxima vez. */
+    fun recargo(jugador: Int): Int = valor(jugador, Contador.Impuesto) * RECARGO_POR_VEZ
+
+    /** Cuántos minutos lleva a esta hora, o null si no se sabe o si quedó abierta de otro día. */
+    fun minutos(ahora: Long): Int? =
+        empezo?.let { ((ahora - it) / 60_000).toInt() }?.takeIf { it in 0..MINUTOS_CREIBLES }
+
+    /** Cuánto apremia la vida, de 0 a 1: empieza con un cuarto de la inicial. Si ya perdió, vale 0. */
+    fun peligro(jugador: Int): Float {
+        val limite = configuracion.vidaInicial / 4
+        val vida = vida(jugador)
+        return if (vida !in 1..limite || avisos(jugador).isNotEmpty()) 0f else (limite - vida + 1f) / limite
+    }
+
     /** Los contadores que ya llegaron al número con el que se pierde. */
     fun avisos(jugador: Int): List<Contador> = configuracion.contadores.filter { contador ->
         val valor = valor(jugador, contador)
         when (contador) {
             Contador.Vida -> valor <= 0
             Contador.Veneno -> valor >= VENENO_FATAL
+            Contador.Impuesto -> false
             is Contador.Comandante -> valor >= COMANDANTE_FATAL
         }
     }
@@ -130,6 +154,8 @@ data class Partida(val configuracion: Configuracion, val eventos: List<Evento> =
     companion object {
         const val VENENO_FATAL = 10
         const val COMANDANTE_FATAL = 21
+        const val RECARGO_POR_VEZ = 2
+        private const val MINUTOS_CREIBLES = 12 * 60
         val VIDA_POSIBLE = -99..999
         val OTROS_POSIBLE = 0..99
     }

@@ -1,6 +1,7 @@
 package io.github.tervaskanto90.lifecounter.reglas
 
 import io.github.tervaskanto90.lifecounter.reglas.Contador.Comandante
+import io.github.tervaskanto90.lifecounter.reglas.Contador.Impuesto
 import io.github.tervaskanto90.lifecounter.reglas.Contador.Veneno
 import io.github.tervaskanto90.lifecounter.reglas.Contador.Vida
 import org.junit.Assert.assertEquals
@@ -104,9 +105,9 @@ class PartidaTest {
     @Test
     fun `cada formato lleva los contadores que usa`() {
         assertEquals(listOf(Veneno, Vida), Configuracion.para(20, jugadores = 2).contadores)
-        assertEquals(listOf(Veneno, Vida, Comandante(0)), Configuracion.para(40, jugadores = 2).contadores)
+        assertEquals(listOf(Impuesto, Veneno, Vida, Comandante(0)), Configuracion.para(40, jugadores = 2).contadores)
         assertEquals(
-            listOf(Veneno, Vida, Comandante(0), Comandante(1), Comandante(2)),
+            listOf(Impuesto, Veneno, Vida, Comandante(0), Comandante(1), Comandante(2)),
             mesaDeCuatro.configuracion.contadores,
         )
     }

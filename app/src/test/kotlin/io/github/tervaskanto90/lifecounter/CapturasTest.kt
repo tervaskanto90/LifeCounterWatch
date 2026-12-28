@@ -23,12 +23,15 @@ import io.github.tervaskanto90.lifecounter.pantallas.AppVidas
 import io.github.tervaskanto90.lifecounter.reglas.Configuracion
 import io.github.tervaskanto90.lifecounter.reglas.Contador
 import io.github.tervaskanto90.lifecounter.reglas.Contador.Comandante
+import io.github.tervaskanto90.lifecounter.reglas.Contador.Impuesto
 import io.github.tervaskanto90.lifecounter.reglas.Contador.Veneno
 import io.github.tervaskanto90.lifecounter.reglas.Contador.Vida
 import io.github.tervaskanto90.lifecounter.reglas.Partida
+import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -44,7 +47,12 @@ class CapturasTest(private val reloj: Reloj) {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    @get:Rule
+    val carpeta = TemporaryFolder()
+
     private val azar = AzarFijo(0)
+    private val ajustes by lazy { Ajustes(compose.activity) }
+    private val historial by lazy { Historial(File(carpeta.root, "historial.txt")) { AHORA } }
     private lateinit var control: ControlDePartida
 
     @Test
@@ -243,6 +251,9 @@ class CapturasTest(private val reloj: Reloj) {
     }
 
     @OptIn(ExperimentalRoborazziApi::class)
+    private val redonda = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(applyDeviceCrop = true))
+
+    @OptIn(ExperimentalRoborazziApi::class)
     private fun capturar(
         pantalla: String,
         partida: Partida? = null,
@@ -259,7 +270,7 @@ class CapturasTest(private val reloj: Reloj) {
             val alcance = rememberCoroutineScope()
             control = remember { ControlDePartida(AlmacenEnMemoria(partida), alcance, azar = azar) }
             CompositionLocalProvider(LocalAmbientModeManager provides remember { AmbienteDePrueba(modo) }) {
-                AppVidas(control, Ajustes(compose.activity), GiroscopioDePrueba(), VibracionDePrueba(), version = Actualizador(compose.activity).versionInstalada, seActualizaSola = seActualizaSola, novedad = novedad, alActualizar = {}, azar = azar)
+                AppVidas(control, ajustes, historial, OidoDePrueba("menos siete"), GiroscopioDePrueba(), VibracionDePrueba(), version = Actualizador(compose.activity).versionInstalada, seActualizaSola = seActualizaSola, novedad = novedad, alActualizar = {}, azar = azar, ahora = { AHORA })
             }
         }
         compose.waitForIdle()
@@ -267,15 +278,115 @@ class CapturasTest(private val reloj: Reloj) {
         if (compose.mainClock.autoAdvance) compose.waitForIdle()
         captureScreenRoboImage(
             filePath = archivo(pantalla),
-            roborazziOptions = RoborazziOptions(
-                recordOptions = RoborazziOptions.RecordOptions(applyDeviceCrop = true),
-            ),
+            roborazziOptions = redonda,
         )
     }
 
     private fun archivo(pantalla: String) = "build/capturas/$pantalla-${reloj.id}.png"
 
+    private val larga = listOf(-3, -5, 4, -2, -14, 6, -4, -8, 3, -12).foldIndexed(
+        Partida(Configuracion.para(40, jugadores = 2), empezo = AHORA - 47 * 60_000),
+    ) { indice, partida, puntos -> partida.cambiar(indice % 2, Vida, puntos).cambiar(1, Vida, if (indice == 7) -20 else -1) }
+
+    private fun terminar(): () -> Unit = {
+        compose.onNodeWithContentDescription("Menú de la partida").performClick()
+        compose.onNodeWithText("Terminar").performClick()
+    }
+
+    @Test
+    fun pelicula(): Unit = capturar("a-pelicula-dos", larga, antes = terminar())
+
+    @Test
+    fun peliculaConLetraGruesa(): Unit = capturar("letra-gruesa-pelicula", larga, letraGruesa = true) {
+        terminar()()
+        compose.onNodeWithText("Gané").performClick()
+    }
+
+    @Test
+    fun peliculaSolo(): Unit = capturar("a-pelicula-solo", mesa.cambiar(0, Vida, 9).cambiar(0, Vida, -30), antes = terminar())
+
+    /** Con el reloj de la prueba andando solo, las animaciones sin fin no corren: por eso baja la vida con él frenado. */
+    @Test
+    fun latido() {
+        capturar("6-latido", Partida(Configuracion.para(40, jugadores = 1))) {
+            compose.mainClock.autoAdvance = false
+            compose.runOnUiThread { control.cambiar(-36) }
+            // Tres latidos y un golpe: con 4 de vida, cada uno dura 870 ms.
+            compose.mainClock.advanceTimeBy(3 * 870 + 120)
+        }
+        val imagen = BitmapFactory.decodeFile(archivo("6-latido"))
+        val punto = imagen.getPixel(imagen.width / 2, imagen.height * 9 / 100)
+        assertTrue("No se ve el latido", Color.red(punto) > 60 && Color.green(punto) < 60)
+    }
+
+    @Test
+    fun impuesto(): Unit = capturar("5-impuesto", mesa.cambiar(0, Impuesto, 2)) { alImpuesto() }
+
+    @Test
+    fun dosImpuesto(): Unit = capturar("5-dos-impuesto", deADos.cambiar(0, Impuesto, 2)) { alImpuesto() }
+
+    private fun alImpuesto() = repeat(2) {
+        compose.onRoot().performTouchInput { swipeDown() }
+        compose.waitForIdle()
+    }
+
+    private fun anotarVarias() = Tema.entries.forEachIndexed { indice, tema ->
+        repeat(indice + 1) { historial.anotar(larga, gane = (it + indice) % 3 != 0, tema = tema) }
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun historialDePartidas(): Unit = capturar("a-historial") {
+        compose.runOnUiThread { anotarVarias() }
+        compose.onRoot().performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        captureScreenRoboImage(archivo("a-inicio-abajo"), roborazziOptions = redonda)
+        compose.onNodeWithText("Historial").performClick()
+    }
+
+    @Test
+    fun historialConLetraGruesaYAbajo(): Unit = capturar("letra-gruesa-historial-abajo", letraGruesa = true) {
+        compose.runOnUiThread { anotarVarias() }
+        compose.onRoot().performTouchInput { swipeUp() }
+        compose.onNodeWithText("Historial").performClick()
+        compose.onRoot().performTouchInput { swipeUp() }
+    }
+
+    @Test
+    fun mazos(): Unit = capturar("a-mazos") {
+        compose.onRoot().performTouchInput { swipeUp() }
+        compose.onNodeWithText("Mazo cian").performClick()
+    }
+
+    @Test
+    fun temas() {
+        ajustes.elegirTema(Tema.Rosa)
+        capturar("a-tema-rosa", deADos)
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun dictado() {
+        ajustes.usarDictado(true)
+        capturar("a-dictado", mesa) {
+            compose.onNodeWithContentDescription("Menú de la partida").performClick()
+            compose.waitForIdle()
+            captureScreenRoboImage(archivo("7-menu-con-dictado"), roborazziOptions = redonda)
+            compose.onNodeWithText("Dictar").performClick()
+        }
+    }
+
+    @Test
+    fun ajustesAbajo(): Unit = capturar("letra-gruesa-ajustes-abajo", mesa, letraGruesa = true) {
+        compose.onNodeWithContentDescription("Menú de la partida").performClick()
+        compose.onNodeWithText("Ajustes").performClick()
+        compose.onRoot().performTouchInput { swipeUp() }
+    }
+
     companion object {
+        /** El 28/12/2026 al mediodía. */
+        const val AHORA = 1_798_455_600_000L
+
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun relojes() = Reloj.entries.toList()
