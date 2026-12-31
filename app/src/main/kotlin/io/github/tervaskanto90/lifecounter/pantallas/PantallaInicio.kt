@@ -92,6 +92,13 @@ internal fun PantallaInicio(
                 }
                 item { CuantosJuegan(ajustes, lado) }
                 item { Opcion(stringResource(R.string.otro_numero), lado, alPedirOtroNumero) }
+                // De a dos, el rival es el otro.
+                if (ajustes.jugadores == 1) {
+                    item {
+                        val rivales = pluralStringResource(R.plurals.rivales, ajustes.rivales, ajustes.rivales)
+                        Opcion(rivales, lado, ajustes::siguienteCantidadDeRivales, ColorPrincipal)
+                    }
+                }
                 item { Opcion(stringResource(R.string.mazo_y_color, stringResource(ajustes.tema.nombre)), lado, alVerMazos, ColorPrincipal) }
                 if (alVerHistorial != null) item { Opcion(stringResource(R.string.historial), lado, alVerHistorial) }
                 item { Opcion(stringResource(R.string.ajustes), lado, alVerAjustes) }

@@ -133,3 +133,10 @@
 - Se enciende una luz detrás del número. Si hay luz y no vibra, el problema es la vibración; si no hay luz, es el gesto.
 - En Ajustes, **Sentir la vida** vibra 23 para probarlo sin gesto.
 - Falta saber si en la muñeca se siente y se cuenta bien.
+
+## Cuántos rivales (0.8.0)
+
+- En el inicio, con un jugador, un toque pasa de 1 a 5 rivales y queda recordado. De siempre eran 3 y sigue siendo así si no se toca.
+- No suma toques para empezar: está más abajo, después de **Otro número**. La Clásica sigue sin comandantes.
+- La cantidad ya se guardaba con cada partida, así que las viejas se leen igual y la revancha la respeta.
+- Cada tema tiene cinco colores de comandante. Los dos últimos se parecen un poco a otros: el número del rival ayuda.

@@ -5,12 +5,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import io.github.tervaskanto90.lifecounter.reglas.Configuracion
 
 /** Lo que se elige una vez y queda para las próximas partidas. */
 class Ajustes(contexto: Context) {
     private val guardado = contexto.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
 
     var jugadores: Int by mutableStateOf(guardado.getInt(JUGADORES, 1).coerceIn(1, 2))
+        private set
+
+    /** Contra cuántos juega quien lleva solo su vida: uno por comandante rival. */
+    var rivales: Int by mutableStateOf(
+        guardado.getInt(RIVALES, Configuracion.RIVALES_DE_SIEMPRE).coerceIn(Configuracion.RIVALES_A_ELEGIR),
+    )
         private set
 
     /** Pasar de contador girando la muñeca. Es experimental, así que arranca apagado. */
@@ -48,6 +55,13 @@ class Ajustes(contexto: Context) {
         guardado.edit { putInt(JUGADORES, cantidad) }
     }
 
+    /** Uno más o, después del máximo, vuelve al mínimo. */
+    fun siguienteCantidadDeRivales() {
+        val posibles = Configuracion.RIVALES_A_ELEGIR
+        rivales = if (rivales < posibles.last) rivales + 1 else posibles.first
+        guardado.edit { putInt(RIVALES, rivales) }
+    }
+
     fun usarGestos(si: Boolean) {
         gestos = si
         guardado.edit { putBoolean(GESTOS, si) }
@@ -60,6 +74,7 @@ class Ajustes(contexto: Context) {
 
     private companion object {
         const val JUGADORES = "jugadores"
+        const val RIVALES = "rivales"
         const val GESTOS = "gestos"
         const val TEMA = "tema"
         const val DICTADO = "dictado"

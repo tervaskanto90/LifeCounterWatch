@@ -571,4 +571,37 @@ class AppVidasTest {
         seVe("Cuesta +4")
         assertEquals(40, control.partida?.vida(0))
     }
+
+    @Test
+    fun `se elige cuantos rivales hay, queda recordado y la partida empieza asi`() {
+        abrir()
+        deslizar { swipeUp() }
+        val siguientes = listOf("3 rivales", "4 rivales", "5 rivales", "1 rival", "2 rivales", "3 rivales", "4 rivales")
+        siguientes.forEach { tocarTexto(it) }
+        assertEquals(5, Ajustes(compose.activity).rivales)
+        deslizar { swipeDown() }
+        tocarTexto("Commander")
+        assertEquals(5, almacen.guardada?.configuracion?.rivales)
+        repeat(5) { deslizar { swipeUp() } }
+        seVe("Comandante 5")
+        tocar("Sumar uno")
+        assertEquals(1, control.partida?.valor(0, Contador.Comandante(4)))
+    }
+
+    @Test
+    fun `de a dos no se elige cuantos rivales hay`() {
+        ajustes.elegirJugadores(2)
+        abrir()
+        deslizar { swipeUp() }
+        seVe("Mazo cian")
+        compose.onNodeWithText("3 rivales").assertDoesNotExist()
+    }
+
+    @Test
+    fun `cada comandante tiene su color y ninguno es el propio`() {
+        for (tema in Tema.entries) {
+            assertEquals(Configuracion.RIVALES_A_ELEGIR.last, tema.comandantes.toSet().size)
+            assertFalse(tema.mio in tema.comandantes)
+        }
+    }
 }

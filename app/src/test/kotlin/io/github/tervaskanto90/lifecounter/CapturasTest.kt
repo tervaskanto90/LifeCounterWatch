@@ -330,6 +330,23 @@ class CapturasTest(private val reloj: Reloj) {
         compose.waitForIdle()
     }
 
+    @Test
+    fun quintoComandante(): Unit = capturar(
+        "letra-gruesa-quinto-comandante",
+        Partida(Configuracion.para(40, jugadores = 1, rivales = 5)).cambiar(0, Comandante(4), 8),
+        letraGruesa = true,
+    ) {
+        repeat(5) {
+            compose.onRoot().performTouchInput { swipeUp() }
+            compose.waitForIdle()
+        }
+    }
+
+    @Test
+    fun inicioAbajoConLetraGruesa(): Unit = capturar("letra-gruesa-inicio-abajo", letraGruesa = true) {
+        compose.onRoot().performTouchInput { swipeUp(startY = bottom * 0.9f, endY = bottom * 0.3f) }
+    }
+
     private fun anotarVarias() = Tema.entries.forEachIndexed { indice, tema ->
         repeat(indice + 1) { historial.anotar(larga, gane = (it + indice) % 3 != 0, tema = tema) }
     }

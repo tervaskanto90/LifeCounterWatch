@@ -38,6 +38,10 @@
         <item quantity="one">%1$d jugador</item>
         <item quantity="other">%1$d jugadores</item>
     </plurals>
+    <plurals name="rivales">
+        <item quantity="one">%1$d rival</item>
+        <item quantity="other">%1$d rivales</item>
+    </plurals>
     <string name="deshacer">Deshacer</string>
     <string name="menu">Menú de la partida</string>
     <string name="dados">Dados</string>

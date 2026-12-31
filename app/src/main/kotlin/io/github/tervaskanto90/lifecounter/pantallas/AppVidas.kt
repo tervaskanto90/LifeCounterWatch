@@ -109,7 +109,7 @@ fun AppVidas(
                 val actual = if (enBajoConsumo) Pantalla.BajoConsumo else pantallaPara(lugar, hayPartida)
                 AnimatedContent(targetState = actual, transitionSpec = { cambioDePantalla() }) { pantalla ->
                     val empezar = { vida: Int ->
-                        control.empezar(Configuracion.para(vida, ajustes.jugadores))
+                        control.empezar(Configuracion.para(vida, ajustes.jugadores, ajustes.rivales))
                         lugar = Lugar.Principal
                     }
                     // Mientras dura el cambio hay dos pantallas: la corona es de la que entra.

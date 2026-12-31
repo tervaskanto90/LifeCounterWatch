@@ -113,6 +113,16 @@ class PartidaTest {
     }
 
     @Test
+    fun `la cantidad de rivales vale con un jugador y con comandantes`() {
+        assertEquals(5, Configuracion.para(40, jugadores = 1, rivales = 5).rivales)
+        assertEquals(1, Configuracion.para(40, jugadores = 2, rivales = 5).rivales)
+        assertEquals(0, Configuracion.para(20, jugadores = 1, rivales = 5).rivales)
+        val partida = Partida(Configuracion.para(40, jugadores = 1, rivales = 5)).cambiar(0, Comandante(4), 21)
+        assertEquals(listOf(Comandante(4)), partida.avisos(0))
+        assertEquals(partida, TextoDePartida.leer(TextoDePartida.escribir(partida)))
+    }
+
+    @Test
     fun `el dano de comandante tambien baja la vida y se deshace junto`() {
         val partida = mesaDeCuatro.cambiar(0, Comandante(1), 5)
         assertEquals(5, partida.valor(0, Comandante(1)))

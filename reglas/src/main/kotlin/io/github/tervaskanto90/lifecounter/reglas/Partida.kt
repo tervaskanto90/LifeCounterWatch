@@ -33,18 +33,24 @@ data class Configuracion(val vidaInicial: Int, val jugadores: Int = 1, val rival
         const val VIDA_COMMANDER = 40
         const val VIDA_CLASICA = 20
         const val MAXIMO_DE_RIVALES = 9
+
+        /** Una mesa de cuatro. */
+        const val RIVALES_DE_SIEMPRE = 3
+
+        /** Los que se pueden elegir al empezar. */
+        val RIVALES_A_ELEGIR = 1..5
         val VIDA_INICIAL_POSIBLE = 1..999
 
         /**
-         * La clásica no lleva daño de comandante. En las demás, llevando solo mi vida entra una mesa
-         * de cuatro; con dos en el mismo reloj, el rival de cada uno es el otro.
+         * La clásica no lleva daño de comandante. En las demás, llevando solo mi vida entran los
+         * [rivales] de la mesa; con dos en el mismo reloj, el rival de cada uno es el otro.
          */
-        fun para(vidaInicial: Int, jugadores: Int) = Configuracion(
+        fun para(vidaInicial: Int, jugadores: Int, rivales: Int = RIVALES_DE_SIEMPRE) = Configuracion(
             vidaInicial = vidaInicial,
             jugadores = jugadores,
             rivales = when {
                 vidaInicial == VIDA_CLASICA -> 0
-                jugadores == 1 -> 3
+                jugadores == 1 -> rivales
                 else -> jugadores - 1
             },
         )
